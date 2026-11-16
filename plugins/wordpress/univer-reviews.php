@@ -3,7 +3,7 @@
  * Plugin Name:       UniverReviews
  * Plugin URI:        https://univerreviews.com
  * Description:       Integração com a plataforma UniverReviews — sincronize avaliações com IA, exiba o widget e gerencie respostas diretamente no WordPress.
- * Version:           0.7.8
+ * Version:           0.7.9
  * Requires at least: 6.0
  * Requires PHP:      8.1
  * Author:            UniverReviews
@@ -24,7 +24,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-define( 'UNIVER_VERSION',     '0.7.8' );
+define( 'UNIVER_VERSION',     '0.7.9' );
 define( 'UNIVER_PLUGIN_DIR',  plugin_dir_path( __FILE__ ) );
 define( 'UNIVER_PLUGIN_URL',  plugin_dir_url( __FILE__ ) );
 define( 'UNIVER_API_URL',     'https://api.univerreviews.com' );
@@ -57,6 +57,7 @@ $includes = [
     'includes/class-shortcode.php',
     'includes/class-avaliar-pedido.php',
     'includes/class-vitrine.php',
+    'includes/class-migrar.php',
 ];
 
 foreach ( $includes as $file ) {
@@ -110,6 +111,7 @@ function univer_reviews_uninstall(): void {
         'univer_widget_theme_color', 'univer_sync_enabled', 'univer_auto_pull',
         'univer_last_pull_at', 'univer_last_push_at',
         'univer_vitrine_on_product_tab', 'univer_vitrine_per_page', 'univer_vitrine_show_write_review',
+        'univer_migracoes',
     ];
 
     foreach ( $options as $option ) {

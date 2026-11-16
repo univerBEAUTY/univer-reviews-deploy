@@ -29,6 +29,7 @@ final class Univer_Reviews {
 
         if ( is_admin() ) {
             $this->admin = new Univer_Admin();
+            new Univer_Migrar();
         }
 
         $this->register_hooks();

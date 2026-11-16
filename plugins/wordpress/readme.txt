@@ -82,6 +82,9 @@ Avaliações são armazenadas na infraestrutura do UniverReviews (data centers n
 
 == Changelog ==
 
+= 0.7.9 =
+* Novo: UniverReviews → Migrar avaliações. Move todas as avaliações de um produto para outro (plataforma e comentários do WooCommerce), em lotes, com histórico e botão Desfazer
+
 = 0.7.8 =
 * Novo módulo Vitrine: shortcode `[univer_vitrine]` (alias `[univer_showcase]`) e opção de usá-lo na aba de avaliações do WooCommerce
 
