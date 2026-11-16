@@ -82,8 +82,8 @@ Avaliações são armazenadas na infraestrutura do UniverReviews (data centers n
 
 == Changelog ==
 
-= 0.7.9 =
-* Novo: UniverReviews → Migrar avaliações. Move todas as avaliações de um produto para outro (plataforma e comentários do WooCommerce), em lotes, com histórico e botão Desfazer
+= 0.8.0 =
+* "Migrar avaliações" virou "Vincular avaliações": o produto de destino passa a mostrar as avaliações, perguntas, nota e (opcional) vídeos da origem, sem copiar nem mover nada. Desvincular volta como era
 
 = 0.7.8 =
 * Novo módulo Vitrine: shortcode `[univer_vitrine]` (alias `[univer_showcase]`) e opção de usá-lo na aba de avaliações do WooCommerce

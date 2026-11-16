@@ -26,10 +26,10 @@ final class Univer_Reviews {
         $this->sync      = new Univer_SaaS_Sync();
         $this->shortcode = new Univer_Shortcode();
         $this->vitrine   = new Univer_Vitrine();
+        new Univer_Vincular();
 
         if ( is_admin() ) {
             $this->admin = new Univer_Admin();
-            new Univer_Migrar();
         }
 
         $this->register_hooks();
