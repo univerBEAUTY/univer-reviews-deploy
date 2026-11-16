@@ -55,6 +55,7 @@ $includes = [
     'includes/class-saas-sync.php',
     'includes/class-admin.php',
     'includes/class-shortcode.php',
+    'includes/class-avaliar-pedido.php',
     'includes/class-vitrine.php',
 ];
 
@@ -121,6 +122,7 @@ function univer_reviews_uninstall(): void {
 // ─── Bootstrap ────────────────────────────────────────────────────────────────
 
 add_action( 'plugins_loaded', function () {
+    if ( class_exists( 'Univer_Reviews_Avaliar_Pedido' ) ) { Univer_Reviews_Avaliar_Pedido::init(); }
     load_plugin_textdomain( 'univer-reviews', false, dirname( plugin_basename( __FILE__ ) ) . '/languages' );
 
     if ( class_exists( 'Univer_Reviews' ) ) {

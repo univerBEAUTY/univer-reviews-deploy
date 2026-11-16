@@ -106,6 +106,19 @@ final class Univer_Reviews {
         // the single source of truth on the product page.
         unset( $tabs['reviews'] );
 
+        // Produto sem nenhuma avaliação: a aba inteira sai da barra em vez de
+        // abrir num "0.0 / Nenhuma avaliação ainda". A checagem falha aberto
+        // (API fora do ar => aba continua) e o link do "Avaliar pedido"
+        // (?avaliar=1) força a aba de volta para o cliente poder escrever.
+        if ( (string) get_option( 'univer_hide_tab_when_empty', '1' ) === '1'
+            && class_exists( 'Univer_Shortcode' ) ) {
+            global $product;
+            $pid = ( $product instanceof WC_Product ) ? (string) $product->get_id() : (string) get_queried_object_id();
+            if ( ! Univer_Shortcode::tem_avaliacoes( $pid ) ) {
+                return $tabs;
+            }
+        }
+
         $tabs['univer_reviews'] = [
             'title'    => __( 'Avaliações', 'univer-reviews' ),
             'priority' => 30,

@@ -98,6 +98,7 @@ class Univer_Admin {
             'univer_auto_tab'                 => [ 'sanitize_callback' => 'sanitize_text_field' ],
             'univer_auto_loop_rating'         => [ 'sanitize_callback' => 'sanitize_text_field' ],
             'univer_replace_default_reviews'  => [ 'sanitize_callback' => 'sanitize_text_field' ],
+            'univer_hide_tab_when_empty'      => [ 'sanitize_callback' => 'sanitize_text_field' ],
             // ── Módulo Vitrine ───────────────────────────────────────────────
             'univer_vitrine_on_product_tab'    => [ 'sanitize_callback' => 'sanitize_text_field' ],
             'univer_vitrine_show_write_review' => [ 'sanitize_callback' => 'sanitize_text_field' ],
@@ -478,6 +479,7 @@ class Univer_Admin {
                     $auto_tab     = (string) get_option( 'univer_auto_tab', '1' );
                     $auto_loop    = (string) get_option( 'univer_auto_loop_rating', '1' );
                     $replace_def  = (string) get_option( 'univer_replace_default_reviews', '1' );
+                    $hide_empty   = (string) get_option( 'univer_hide_tab_when_empty', '1' );
                     ?>
                     <tr>
                         <th scope="row"><?php esc_html_e( 'Aba automática', 'univer-reviews' ); ?></th>
@@ -495,6 +497,16 @@ class Univer_Admin {
                                 <input type="checkbox" name="univer_auto_loop_rating" value="1" <?php checked( $auto_loop, '1' ); ?>>
                                 <?php esc_html_e( 'Exibir nota média e contagem em listagens (loja, categorias, busca)', 'univer-reviews' ); ?>
                             </label>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th scope="row"><?php esc_html_e( 'Ocultar aba sem avaliações', 'univer-reviews' ); ?></th>
+                        <td>
+                            <label>
+                                <input type="checkbox" name="univer_hide_tab_when_empty" value="1" <?php checked( $hide_empty, '1' ); ?>>
+                                <?php esc_html_e( 'Esconder a aba "Avaliações" quando o produto ainda não tem nenhuma', 'univer-reviews' ); ?>
+                            </label>
+                            <p class="description"><?php esc_html_e( 'O botão "Avaliar pedido" continua funcionando: o link dele leva ?avaliar=1 e reabre a aba mesmo zerada.', 'univer-reviews' ); ?></p>
                         </td>
                     </tr>
                     <tr>
@@ -763,6 +775,30 @@ class Univer_Admin {
     }
 
     /**
+     * CSS customizado — fechado por padrão (collapsible).
+     */
+    private function render_custom_css_section( string $custom_css ): void {
+        ?>
+        <div class="univer-section-card" style="background:#fff;border:1px solid #dcdcde;border-radius:8px;padding:20px 24px;margin:16px 0;">
+            <details>
+                <summary style="cursor:pointer;font-size:1.3em;font-weight:600;padding:0;outline:none;">
+                    <?php esc_html_e( 'CSS customizado (avançado)', 'univer-reviews' ); ?>
+                </summary>
+                <p class="description" style="margin:12px 0;">
+                    <?php esc_html_e( 'Sobrescreve estilos do widget. O CSS é injetado dentro do shadow DOM — afeta apenas o widget, não o resto da página. Variáveis disponíveis:', 'univer-reviews' ); ?>
+                    <code style="display:inline-block;background:#f0f0f1;padding:2px 6px;border-radius:3px;font-size:12px;">--ur-accent</code>
+                    <code style="display:inline-block;background:#f0f0f1;padding:2px 6px;border-radius:3px;font-size:12px;">--ur-star</code>
+                    <code style="display:inline-block;background:#f0f0f1;padding:2px 6px;border-radius:3px;font-size:12px;">--ur-text</code>
+                    <code style="display:inline-block;background:#f0f0f1;padding:2px 6px;border-radius:3px;font-size:12px;">--ur-surface</code>
+                </p>
+                <textarea name="univer_widget_custom_css" rows="10" style="width:100%;font-family:Monaco,Consolas,monospace;font-size:13px;" placeholder=".ur-card { border-radius: 16px; }&#10;.ur-write-btn { text-transform: uppercase; }"><?php echo esc_textarea( $custom_css ); ?></textarea>
+                <p class="description" style="margin-top:8px;"><?php esc_html_e( 'Máximo 20 KB. Tags <script> e <style> e URLs javascript: são removidas no save.', 'univer-reviews' ); ?></p>
+            </details>
+        </div>
+        <?php
+    }
+
+    /**
      * Módulo Vitrine — bloco de avaliações estilo loja, com shortcode próprio
      * ([univer_vitrine]) e opção de assumir a aba de avaliações do WooCommerce.
      */
@@ -815,37 +851,13 @@ class Univer_Admin {
         <?php
     }
 
-    /**
-     * CSS customizado — fechado por padrão (collapsible).
-     */
-    private function render_custom_css_section( string $custom_css ): void {
-        ?>
-        <div class="univer-section-card" style="background:#fff;border:1px solid #dcdcde;border-radius:8px;padding:20px 24px;margin:16px 0;">
-            <details>
-                <summary style="cursor:pointer;font-size:1.3em;font-weight:600;padding:0;outline:none;">
-                    <?php esc_html_e( 'CSS customizado (avançado)', 'univer-reviews' ); ?>
-                </summary>
-                <p class="description" style="margin:12px 0;">
-                    <?php esc_html_e( 'Sobrescreve estilos do widget. O CSS é injetado dentro do shadow DOM — afeta apenas o widget, não o resto da página. Variáveis disponíveis:', 'univer-reviews' ); ?>
-                    <code style="display:inline-block;background:#f0f0f1;padding:2px 6px;border-radius:3px;font-size:12px;">--ur-accent</code>
-                    <code style="display:inline-block;background:#f0f0f1;padding:2px 6px;border-radius:3px;font-size:12px;">--ur-star</code>
-                    <code style="display:inline-block;background:#f0f0f1;padding:2px 6px;border-radius:3px;font-size:12px;">--ur-text</code>
-                    <code style="display:inline-block;background:#f0f0f1;padding:2px 6px;border-radius:3px;font-size:12px;">--ur-surface</code>
-                </p>
-                <textarea name="univer_widget_custom_css" rows="10" style="width:100%;font-family:Monaco,Consolas,monospace;font-size:13px;" placeholder=".ur-card { border-radius: 16px; }&#10;.ur-write-btn { text-transform: uppercase; }"><?php echo esc_textarea( $custom_css ); ?></textarea>
-                <p class="description" style="margin-top:8px;"><?php esc_html_e( 'Máximo 20 KB. Tags <script> e <style> e URLs javascript: são removidas no save.', 'univer-reviews' ); ?></p>
-            </details>
-        </div>
-        <?php
-    }
-
     // ─── Helpers ─────────────────────────────────────────────────────────────
 
     private function get_menu_icon(): string {
         // Inline SVG star icon as data URI for the admin menu
         return 'data:image/svg+xml;base64,' . base64_encode(
             '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                <path d="M12 2L22 12L12 22L2 12Z"/>
             </svg>'
         );
     }

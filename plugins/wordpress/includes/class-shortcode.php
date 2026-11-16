@@ -72,6 +72,7 @@ class Univer_Shortcode {
         if ( empty( $product_id ) ) {
             $product_id = $this->get_current_product_id();
         }
+        $product_id = self::resolve_product_id( $product_id );
         if ( empty( $product_id ) ) {
             return '';
         }
@@ -82,7 +83,7 @@ class Univer_Shortcode {
             return '';
         }
 
-        $summary = $this->fetch_summary( $api_url, $workspace_id, $product_id );
+        $summary = self::fetch_summary( $api_url, $workspace_id, $product_id );
 
         // Surface nothing when the product has no reviews yet — avoids
         // showing "0 avaliações" on every product page.
@@ -268,7 +269,8 @@ class Univer_Shortcode {
      * Cache key is per (workspace, product) so multiple workspaces share the
      * same WordPress install without leaking summaries.
      */
-    private function fetch_summary( string $api_url, string $workspace_id, string $product_id ): ?array {
+    public static function fetch_summary( string $api_url, string $workspace_id, string $product_id ): ?array {
+        $product_id = self::resolve_product_id( $product_id );
         $cache_key = 'univer_rating_' . md5( $workspace_id . ':' . $product_id );
         $cached    = get_transient( $cache_key );
         if ( false !== $cached ) {
@@ -295,6 +297,29 @@ class Univer_Shortcode {
         }
 
         $code = (int) wp_remote_retrieve_response_code( $response );
+
+        // 404 NAO e falha: o endpoint responde not_found quando o produto
+        // sequer existe no workspace do UniverReviews -- ou seja, nunca teve
+        // avaliacao nenhuma. Devolver um resumo zerado (em vez de null) e o
+        // que permite a quem consome distinguir "zero avaliacoes" de "a API
+        // falhou". Hoje isso vale para a grande maioria do catalogo.
+        if ( 404 === $code ) {
+            // So confiamos no 404 quando ele vem da PROPRIA API (corpo JSON,
+            // tipo {"error":"not_found"}). Um 404 de nginx/CDN, ou de uma rota
+            // que mudou de nome, e HTML -- e cair nesse caso apagaria a aba de
+            // avaliacoes do catalogo inteiro de uma vez, em silencio.
+            $corpo_404 = json_decode( wp_remote_retrieve_body( $response ), true );
+            if ( is_array( $corpo_404 ) ) {
+                $vazio = [ 'total_reviews' => 0, 'avg_rating' => 0, 'rating_distribution' => [] ];
+                set_transient( $cache_key, $vazio, 5 * MINUTE_IN_SECONDS );
+                return $vazio;
+            }
+            set_transient( $cache_key, 'null', 60 );
+            return null;
+        }
+
+        // Qualquer outro codigo (5xx, 403, rate limit) e falha de verdade:
+        // volta null e cacheia por pouco tempo, para quem consome falhar aberto.
         if ( 200 !== $code ) {
             set_transient( $cache_key, 'null', 60 );
             return null;
@@ -309,6 +334,47 @@ class Univer_Shortcode {
         set_transient( $cache_key, $data ?: 'null', 5 * MINUTE_IN_SECONDS );
 
         return $data;
+    }
+
+    /**
+     * O visitante chegou aqui para ESCREVER uma avaliação?
+     *
+     * O botão "Avaliar pedido" (conta do cliente) manda o cliente para
+     * `produto?avaliar=1#reviews`. Nesse caso a seção precisa aparecer mesmo
+     * com zero avaliações — senão o cliente não tem onde escrever a primeira.
+     */
+    public static function modo_avaliar(): bool {
+        return isset( $_GET['avaliar'] ) && '' !== (string) $_GET['avaliar']; // phpcs:ignore WordPress.Security.NonceVerification
+    }
+
+    /**
+     * O produto tem pelo menos uma avaliação publicada?
+     *
+     * FALHA ABERTO de propósito: se o workspace não está configurado, se a API
+     * não responde ou se a resposta vem sem `total_reviews`, devolve true. Um
+     * soluço da API nunca pode apagar a aba de avaliações de um produto que
+     * tem centenas delas.
+     */
+    public static function tem_avaliacoes( string $product_id ): bool {
+        if ( '' === $product_id ) {
+            return true;
+        }
+        if ( self::modo_avaliar() ) {
+            return true;
+        }
+
+        $workspace_id = (string) get_option( 'univer_workspace_id', '' );
+        $api_url      = (string) get_option( 'univer_api_url', UNIVER_API_URL );
+        if ( '' === $workspace_id || '' === $api_url ) {
+            return true;
+        }
+
+        $summary = self::fetch_summary( $api_url, $workspace_id, $product_id );
+        if ( ! is_array( $summary ) || ! isset( $summary['total_reviews'] ) ) {
+            return true;
+        }
+
+        return (int) $summary['total_reviews'] > 0;
     }
 
     /**
@@ -337,6 +403,7 @@ class Univer_Shortcode {
         if ( empty( $product_id ) ) {
             $product_id = $this->get_current_product_id();
         }
+        $product_id = self::resolve_product_id( $product_id );
 
         if ( empty( $product_id ) ) {
             return current_user_can( 'edit_posts' )
@@ -451,7 +518,7 @@ class Univer_Shortcode {
             'univer_reviews_summary'
         );
 
-        $product_id = sanitize_text_field( $atts['product_id'] ) ?: (string) $this->get_current_product_id();
+        $product_id = self::resolve_product_id( sanitize_text_field( $atts['product_id'] ) ?: (string) $this->get_current_product_id() );
         if ( empty( $product_id ) ) {
             return '';
         }
@@ -510,6 +577,7 @@ class Univer_Shortcode {
         if ( empty( $product_id ) ) {
             $product_id = $this->get_current_product_id();
         }
+        $product_id = self::resolve_product_id( $product_id );
         $workspace_id = sanitize_text_field( $atts['workspace_id'] );
         $api_url      = esc_url_raw( $atts['api_url'] );
 
@@ -595,6 +663,7 @@ class Univer_Shortcode {
         if ( empty( $product_id ) ) {
             $product_id = $this->get_current_product_id();
         }
+        $product_id = self::resolve_product_id( $product_id );
 
         if ( empty( $product_id ) ) {
             if ( current_user_can( 'edit_posts' ) ) {
@@ -727,6 +796,18 @@ class Univer_Shortcode {
     /**
      * Attempt to get the current product ID from WooCommerce or post ID.
      */
+    /**
+     * Produto cujas avaliações valem para este. Um kit pode herdar as de outro
+     * produto (univer-kits, `_ukit_avaliacoes_de`); sem quem responda ao
+     * filtro, o id volta igual.
+     */
+    public static function resolve_product_id( string $product_id ): string {
+        if ( '' === $product_id ) {
+            return '';
+        }
+        return (string) apply_filters( 'univer_reviews_product_id', $product_id );
+    }
+
     private function get_current_product_id(): string {
         if ( is_singular() ) {
             return (string) get_the_ID();
