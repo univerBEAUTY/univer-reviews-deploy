@@ -182,6 +182,8 @@ module Api
         private
 
         WP_PUSH_STATUSES = %w[pending approved].freeze
+        # Link de vídeo que o cliente colou na avaliação (Instagram, TikTok, YouTube, Kwai, Facebook).
+        WP_VIDEO_URL = %r{\Ahttps://([a-z0-9-]+\.)*(instagram\.com|tiktok\.com|youtube\.com|youtu\.be|kwai\.com|facebook\.com|fb\.watch)/\S+\z}i
 
         def upsert_review_from_wp
           rating = params.require(:rating).to_i
@@ -217,6 +219,11 @@ module Api
             rescue ArgumentError
               # keep NOW() when the plugin sends an unparsable date
             end
+          end
+
+          video_url = params[:video_url].to_s.strip[0, 500]
+          if video_url.match?(WP_VIDEO_URL)
+            attrs[:metadata] = (review.metadata.presence || {}).merge("video_url" => video_url)
           end
 
           review.assign_attributes(attrs)
