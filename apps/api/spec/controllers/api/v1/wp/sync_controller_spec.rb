@@ -86,6 +86,20 @@ RSpec.describe Api::V1::Wp::SyncController, type: :request do
       expect(Product.last.title).to eq("Produto novo")
     end
 
+    it "keeps the video link the customer pasted" do
+      post "/api/v1/wp/sync",
+           params: payload.merge(video_url: "https://www.instagram.com/reel/abc123/").to_json,
+           headers: headers
+      review = Review.find(JSON.parse(response.body)["review_id"])
+      expect(review.metadata["video_url"]).to eq("https://www.instagram.com/reel/abc123/")
+    end
+
+    it "ignores a link that is not a known video site" do
+      post "/api/v1/wp/sync", params: payload.merge(video_url: "https://evil.example/x").to_json, headers: headers
+      review = Review.find(JSON.parse(response.body)["review_id"])
+      expect(review.metadata.to_h["video_url"]).to be_nil
+    end
+
     it "rejects an invalid rating" do
       post "/api/v1/wp/sync", params: payload.merge(rating: 9).to_json, headers: headers
       expect(response).to have_http_status(:bad_request)
