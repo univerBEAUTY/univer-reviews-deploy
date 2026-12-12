@@ -78,11 +78,30 @@ module Api
         end
 
         # POST /api/v1/wp/sync
+        #
+        # Two shapes share this route:
+        #   - with `external_id` → the WP plugin pushing ONE review the moment it
+        #     is posted (Univer_SaaS_Sync::push_review_to_saas). Upserted by
+        #     (source "woo", external_id) and answered with `review_id`, which the
+        #     plugin stores so later status changes / replies find the row.
+        #   - without it → legacy "sync everything" (queues the WooCommerce jobs).
+        #
+        # Before this, the per-review push hit the legacy branch and 500'd on the
+        # job enqueue, so nothing posted in WooCommerce since Oct/2026 reached the
+        # SaaS.
         def sync
           require_write!
 
-          WooCommerceSyncJob.perform_later(current_workspace.id)
-          WooCommerceImportJob.perform_later(current_workspace.id, nil)
+          return upsert_review_from_wp if params[:external_id].present?
+
+          begin
+            WooCommerceSyncJob.perform_later(current_workspace.id)
+            WooCommerceImportJob.perform_later(current_workspace.id, nil)
+          rescue StandardError => e
+            Rails.logger.error("wp#sync enqueue failed: #{e.class}: #{e.message}")
+            render json: { error: "queue_unavailable" }, status: :service_unavailable
+            return
+          end
 
           render json: { message: "WordPress sync queued (products + reviews)" }
         end
@@ -158,6 +177,76 @@ module Api
           )
 
           render json: { data: { id: reply.id, review_id: review.id } }, status: :created
+        end
+
+        private
+
+        WP_PUSH_STATUSES = %w[pending approved].freeze
+
+        def upsert_review_from_wp
+          rating = params.require(:rating).to_i
+          unless (1..5).cover?(rating)
+            render json: { error: "invalid_rating" }, status: :bad_request
+            return
+          end
+
+          external_id = params[:external_id].to_s[0, 64]
+          product     = find_or_create_wp_product
+          review      = current_workspace.reviews.find_or_initialize_by(source: "woo", external_id: external_id)
+          created     = review.new_record?
+
+          attrs = {
+            product:              product || review.product,
+            rating:               rating,
+            body:                 params[:body].to_s.strip[0, 4_000].presence,
+            title:                params[:title].to_s.strip[0, 200].presence,
+            author_name:          params[:author_name].to_s.strip[0, 120].presence,
+            author_email:         params[:author_email].to_s.strip.downcase[0, 254].presence,
+            is_verified_purchase: ActiveModel::Type::Boolean.new.cast(params[:is_verified_purchase]) == true,
+            imported_at:          Time.current,
+          }
+          # Moderation decided in the SaaS wins: only a new or still-pending row
+          # takes the status the plugin sends.
+          if created || review.pending?
+            wanted = params[:status].to_s
+            attrs[:status] = WP_PUSH_STATUSES.include?(wanted) ? wanted : "pending"
+          end
+          if created && params[:created_at].present?
+            begin
+              attrs[:created_at] = Time.iso8601(params[:created_at].to_s)
+            rescue ArgumentError
+              # keep NOW() when the plugin sends an unparsable date
+            end
+          end
+
+          review.assign_attributes(attrs)
+          review.save!
+
+          if created && ENV["ANTHROPIC_API_KEY"].present? && ENV["ANTHROPIC_API_KEY"] != "SET_ME_LATER"
+            begin
+              AiModerateJob.perform_later(review.id)
+            rescue StandardError => e
+              # A queue outage must not lose the review: it is saved, moderation can run later.
+              Rails.logger.error("wp#sync AiModerateJob enqueue failed: #{e.class}: #{e.message}")
+            end
+          end
+
+          render json: { review_id: review.id, status: review.status, created: created },
+                 status: created ? :created : :ok
+        end
+
+        def find_or_create_wp_product
+          pid = params[:product_external_id].to_s.strip
+          return nil if pid.blank?
+
+          current_workspace.products.find_by(platform: "woocommerce", platform_product_id: pid) ||
+            current_workspace.products.find_by(platform_product_id: pid) ||
+            begin
+              title = params[:product_name].to_s.strip[0, 255].presence || "Produto #{pid}"
+              current_workspace.products.create!(platform: "woocommerce", platform_product_id: pid, title: title)
+            rescue ActiveRecord::RecordInvalid, ActiveRecord::RecordNotUnique
+              current_workspace.products.find_by(platform_product_id: pid)
+            end
         end
       end
     end
