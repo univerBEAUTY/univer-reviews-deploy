@@ -32,7 +32,8 @@ class BulkGenerateQaJob < ApplicationJob
       pairs.each_with_index do |qa, idx|
         product.workspace.questions.create!(
           product:        product,
-          author_name:    fake_author_name(idx),
+          author_name:    nil,
+          source:         "store",
           body:           qa[:question].to_s[0, 1_000],
           answer:         qa[:answer].to_s[0, 5_000],
           status:         target_status,

@@ -16,19 +16,23 @@ module Api
 
           questions = product.all_questions
                               .where(status: "published")
-                              .order(helpful_count: :desc, created_at: :desc)
-                              .limit(50)
+                              .order(Arel.sql("CASE WHEN questions.source = 'customer' THEN 0 ELSE 1 END"), helpful_count: :desc, created_at: :desc)
+                              .limit(60)
 
           render json: {
             data: questions.map { |q|
+              # Dúvida da loja ("store") não leva nome nem data: não foi
+              # um cliente que perguntou.
+              store = q.store?
               {
                 id: q.id,
+                source: q.source,
                 body: q.body,
-                author_name: q.author_name,
+                author_name: store ? nil : q.author_name.to_s.split.first,
                 answer: q.answer,
-                answered_at: q.answered_at&.iso8601,
+                answered_at: store ? nil : q.answered_at&.iso8601,
                 helpful_count: q.helpful_count,
-                created_at: q.created_at&.iso8601
+                created_at: store ? nil : q.created_at&.iso8601
               }
             }
           }
@@ -52,8 +56,14 @@ module Api
           product = resolve_product(params[:product_id])
           raise ActiveRecord::RecordNotFound unless product
 
-          body = params[:body].to_s[0, MAX_BODY_LEN]
-          if body.blank?
+          # Honeypot: campo invisível que só robô preenche. Finge sucesso.
+          if params[:website].present?
+            render json: { data: { id: nil, message: "Question submitted." } }, status: :created
+            return
+          end
+
+          body = params[:body].to_s.strip[0, MAX_BODY_LEN]
+          if body.length < 6
             render json: { error: "missing_body", message: "body é obrigatório." },
                    status: :unprocessable_entity
             return
@@ -73,6 +83,7 @@ module Api
             author_name: author_name,
             author_email: author_email,
             body: body,
+            source: "customer",
             status: "pending"
           )
 
