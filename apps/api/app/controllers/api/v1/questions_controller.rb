@@ -8,6 +8,11 @@ module Api
         scope = current_workspace.questions
 
         scope = scope.where(status: params[:status])                     if params[:status].present?
+        scope = scope.where(source: params[:source])                     if params[:source].present?
+        if params[:updated_since].present?
+          since = Time.iso8601(params[:updated_since]) rescue nil
+          scope = scope.where("updated_at > ?", since) if since
+        end
         scope = scope.where(product_id: params[:product_id])             if params[:product_id].present?
         scope = scope.where(question_group_id: params[:question_group_id]) if params[:question_group_id].present?
         scope = scope.order(created_at: :desc)
@@ -120,7 +125,8 @@ module Api
 
             question = current_workspace.questions.create!(
               product:       product,
-              author_name:   q[:author_name].to_s.presence&.slice(0, 120) || "Cliente",
+              author_name:   q[:author_name].to_s.presence&.slice(0, 120),
+              source:        "store",
               author_email:  q[:author_email].to_s.presence&.downcase&.slice(0, 254),
               body:          body,
               answer:        answer,
@@ -152,7 +158,7 @@ module Api
       def question_params
         params.require(:question).permit(
           :status, :body, :answer, :author_name,
-          :author_gender, :author_avatar_url, :product_id
+          :author_gender, :author_avatar_url, :product_id, :source
         )
       end
 
@@ -174,7 +180,8 @@ module Api
         {
           id: q.id, product_id: q.product_id,
           question_group_id: q.question_group_id,
-          author_name: q.author_name, body: q.body,
+          author_name: q.author_name, author_email: q.author_email,
+          source: q.source, body: q.body,
           author_gender: q.author_gender, author_avatar_url: q.author_avatar_url,
           answer: q.answer, answered_at: q.answered_at&.iso8601,
           helpful_count: q.helpful_count, status: q.status,
