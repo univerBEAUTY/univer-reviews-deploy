@@ -30,6 +30,14 @@ class Univer_SaaS_Sync {
 
         // Push: when a reply is added to a review
         add_action( 'edit_comment', [ $this, 'maybe_push_reply' ], 20 );
+
+        // Retry: reenvia de hora em hora o que ainda não chegou ao UniverReviews (12/12/2026).
+        add_action( 'univer_retry_push', [ $this, 'retry_pending' ] );
+        add_action( 'init', static function (): void {
+            if ( ! wp_next_scheduled( 'univer_retry_push' ) ) {
+                wp_schedule_event( time() + 300, 'hourly', 'univer_retry_push' );
+            }
+        } );
     }
 
     // ─── Push: new review → SaaS ─────────────────────────────────────────────
@@ -62,7 +70,11 @@ class Univer_SaaS_Sync {
         $post_id  = (int) $comment->comment_post_ID;
         $product  = $this->get_product_data( $post_id );
         $rating   = $this->get_comment_rating( $comment_id );
-        $verified = $this->is_verified_purchaser( $comment->comment_author_email, $post_id );
+        $verified = get_comment_meta( $comment_id, 'verified', true ) ? true : $this->is_verified_purchaser( $comment->comment_author_email, $post_id );
+        $texto    = trim( wp_strip_all_tags( $comment->comment_content ) );
+        if ( in_array( $texto, [ '(sem comentário)', '(avaliação por áudio)' ], true ) ) {
+            $texto = '';
+        }
 
         $payload = [
             'external_id'         => (string) $comment_id,
@@ -71,32 +83,54 @@ class Univer_SaaS_Sync {
             'product_url'         => $product['url'],
             'rating'              => $rating,
             'title'               => '',
-            'body'                => wp_strip_all_tags( $comment->comment_content ),
+            'body'                => $texto,
             'author_name'         => $comment->comment_author,
             'author_email'        => $comment->comment_author_email,
             'author_url'          => $comment->comment_author_url,
             'is_verified_purchase'=> $verified,
+            'video_url'           => (string) get_comment_meta( $comment_id, 'lzp_video_link', true ), // link colado no painel (12/12)
             'source'              => 'woocommerce',
-            'status'              => $comment_approved === 1 ? 'approved' : 'pending',
+            'status'              => ( 1 === (int) $comment_approved ) ? 'approved' : 'pending',
             'locale'              => get_option( 'univer_widget_locale', 'pt-BR' ),
-            'created_at'          => $comment->comment_date_gmt . 'Z',
+            'created_at'          => gmdate( 'Y-m-d\\TH:i:s\\Z', (int) strtotime( $comment->comment_date_gmt . ' UTC' ) ),
         ];
 
         $response = $this->api_request( '/api/v1/wp/sync', 'POST', $payload );
 
+        update_comment_meta( $comment_id, '_univer_push_tries', (int) get_comment_meta( $comment_id, '_univer_push_tries', true ) + 1 );
+        update_comment_meta( $comment_id, '_univer_push_last', time() );
+
         if ( is_wp_error( $response ) ) {
-            $this->log_error( 'push_review_to_saas', $response->get_error_message(), $payload );
+            update_comment_meta( $comment_id, '_univer_push_err', 'rede' );
+            $this->log_error( 'envio', $response->get_error_message(), [ 'comment_id' => $comment_id ] );
             return;
         }
 
         $status = wp_remote_retrieve_response_code( $response );
+        if ( ! in_array( $status, [ 200, 201, 202 ], true ) ) {
+            update_comment_meta( $comment_id, '_univer_push_err', (string) $status );
+            $this->log_error( 'envio', 'HTTP ' . $status . ' ' . mb_substr( wp_strip_all_tags( (string) wp_remote_retrieve_body( $response ) ), 0, 160 ), [ 'comment_id' => $comment_id ] );
+            return;
+        }
         if ( in_array( $status, [ 200, 201, 202 ], true ) ) {
+            delete_comment_meta( $comment_id, '_univer_push_err' );
+            update_option( 'univer_last_push_at', gmdate( 'c' ), false );
             update_comment_meta( $comment_id, '_univer_synced', true );
             update_comment_meta( $comment_id, '_univer_synced_at', current_time( 'mysql', true ) );
 
             $body = json_decode( wp_remote_retrieve_body( $response ), true );
             if ( ! empty( $body['review_id'] ) ) {
                 update_comment_meta( $comment_id, '_univer_review_id', sanitize_text_field( $body['review_id'] ) );
+                // resposta feita antes de a avaliação chegar ao SaaS: envia agora
+                $resp = get_comments( [ 'parent' => $comment_id, 'number' => 1, 'status' => 'approve', 'fields' => 'ids', 'orderby' => 'comment_ID', 'order' => 'DESC' ] );
+                if ( $resp ) {
+                    $this->maybe_push_reply( (int) $resp[0] );
+                }
+                // status mudou no WP enquanto o envio falhava: alinha o SaaS
+                $agora = wp_get_comment_status( $comment_id );
+                if ( 'approved' === $agora && 'approved' !== ( $body['status'] ?? '' ) ) {
+                    $this->sync_status_change( $comment_id, 'approve' );
+                }
             }
         }
     }
@@ -194,6 +228,7 @@ class Univer_SaaS_Sync {
 
         $status = wp_remote_retrieve_response_code( $response );
         if ( 200 !== $status ) {
+            $this->log_error( 'busca', 'HTTP ' . $status );
             return;
         }
 
@@ -480,7 +515,78 @@ class Univer_SaaS_Sync {
         return $result ? (int) $result : null;
     }
 
+    /**
+     * Reenvia avaliações que ainda não chegaram ao UniverReviews (até 20 por rodada, 90 dias, no máx. 24 tentativas).
+     *
+     * @return array{tentadas:int,ok:int}
+     */
+    public function retry_pending(): array {
+        $out             = [ 'tentadas' => 0, 'ok' => 0 ];
+        $falhas_seguidas = 0;
+        if ( ! $this->is_configured() ) {
+            return $out;
+        }
+        $ids = get_comments( [
+            'type'       => 'review',
+            'status'     => 'all',
+            'fields'     => 'ids',
+            'number'     => 20,
+            'orderby'    => 'comment_ID',
+            'order'      => 'DESC',
+            'date_query' => [ [ 'after' => '90 days ago' ] ],
+            'meta_query' => [
+                'relation' => 'AND',
+                [ 'key' => '_univer_synced', 'compare' => 'NOT EXISTS' ],
+                [ 'key' => '_univer_review_id', 'compare' => 'NOT EXISTS' ],
+                [
+                    'relation' => 'OR',
+                    [ 'key' => '_univer_push_tries', 'compare' => 'NOT EXISTS' ],
+                    [ 'key' => '_univer_push_tries', 'value' => 24, 'compare' => '<', 'type' => 'NUMERIC' ],
+                ],
+            ],
+        ] );
+        foreach ( $ids as $id ) {
+            $c = get_comment( (int) $id );
+            if ( ! $c || in_array( $c->comment_approved, [ 'spam', 'trash' ], true ) ) {
+                continue;
+            }
+            // só áudio, sem texto: fica com a equipe (mesma regra do painel)
+            if ( get_comment_meta( (int) $id, 'lzp_audio', true ) && '(avaliação por áudio)' === trim( (string) $c->comment_content ) ) {
+                continue;
+            }
+            ++$out['tentadas'];
+            $this->push_review_to_saas( (int) $id, (int) $c->comment_approved, [] );
+            if ( get_comment_meta( (int) $id, '_univer_synced', true ) ) {
+                ++$out['ok'];
+                $falhas_seguidas = 0;
+            } elseif ( ++$falhas_seguidas >= 3 ) {
+                break; // UniverReviews fora do ar: tenta de novo na próxima hora, sem travar o cron
+            }
+        }
+        update_option( 'univer_retry_last', [ 'em' => time() ] + $out, false );
+        return $out;
+    }
+
+    /** Situação da ponte com o UniverReviews, para telas do Univer Comando. */
+    public static function situacao(): array {
+        global $wpdb;
+        $pend = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->comments} c WHERE c.comment_type='review' AND c.comment_approved IN ('0','1') AND c.comment_date_gmt > DATE_SUB(UTC_TIMESTAMP(), INTERVAL 90 DAY) AND NOT EXISTS (SELECT 1 FROM {$wpdb->commentmeta} m WHERE m.comment_id=c.comment_ID AND m.meta_key IN ('_univer_synced','_univer_review_id'))" );
+        $log  = get_option( 'univer_sync_log', [] );
+        return [
+            'sem_enviar'   => $pend,
+            'ultimo_envio' => (string) get_option( 'univer_last_push_at', '' ),
+            'ultima_busca' => (string) get_option( 'univer_last_pull_at', '' ),
+            'retry'        => get_option( 'univer_retry_last', [] ),
+            'erros'        => is_array( $log ) ? $log : [],
+        ];
+    }
+
     private function log_error( string $context, string $message, array $data = [] ): void {
+        // Guarda os últimos 30 erros (sem nome/e-mail de cliente) para a tela de situação.
+        $log   = get_option( 'univer_sync_log', [] );
+        $log   = is_array( $log ) ? $log : [];
+        array_unshift( $log, [ 'em' => time(), 'onde' => $context, 'msg' => mb_substr( $message, 0, 200 ), 'comment_id' => (int) ( $data['comment_id'] ?? 0 ) ] );
+        update_option( 'univer_sync_log', array_slice( $log, 0, 30 ), false );
         if ( defined( 'WP_DEBUG_LOG' ) && WP_DEBUG_LOG ) {
             error_log( sprintf(
                 '[UniverReviews][%s] %s | data: %s',
