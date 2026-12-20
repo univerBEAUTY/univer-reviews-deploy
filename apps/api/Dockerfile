@@ -17,6 +17,7 @@ RUN apt-get update -qq && apt-get install -y \
     pkg-config \
     git \
     curl \
+    ffmpeg \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app

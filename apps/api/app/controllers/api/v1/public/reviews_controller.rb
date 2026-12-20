@@ -411,7 +411,7 @@ module Api
         # video preview without a second pass.
         def ai_carousel_serialize(review)
           media = review.review_media.map do |m|
-            { type: m.type, url: m.url, thumb_url: m.thumb_url }
+            { type: m.type, url: m.url, thumb_url: m.thumb_url, duration_sec: m.duration_sec }
           end
           primary_video = media.find { |m| m[:type] == "video" }
           primary_image = media.find { |m| m[:type] == "image" }
@@ -490,21 +490,24 @@ module Api
             # filename is random hex + restricted extension — never derived from
             # the client's original_filename.
             safe_key = storage.review_media_key(@workspace.id, review.id, "#{SecureRandom.hex(8)}.#{ext}")
-            url = storage.upload(
+            storage.upload(
               key: safe_key,
               body: file.tempfile,
               content_type: server_mime,
               public: true,
             )
 
-            ReviewMedium.create!(
+            medium = ReviewMedium.create!(
               workspace: @workspace,
               review: review,
               type: kind,
               storage_key: safe_key,
-              url: url,
-              thumb_url: url,
+              mime_type: server_mime,
+              size_bytes: size,
             )
+            # Com folga para a transação da request já ter sido confirmada; se
+            # ainda assim falhar, o cron ProcessPendingReviewMediaJob cobre.
+            ProcessReviewMediaJob.set(wait: 10.seconds).perform_later(medium.id, @workspace.id)
           rescue => e
             Rails.logger.warn("[review-media] upload failed: #{e.class}: #{e.message}")
           end
@@ -704,7 +707,7 @@ module Api
             language: review.language,
             created_at: review.created_at&.iso8601,
             media: review.review_media.map { |m|
-              { type: m.type, url: m.url, thumb_url: m.thumb_url }
+              { type: m.type, url: m.url, thumb_url: m.thumb_url, duration_sec: m.duration_sec }
             },
             replies: review.replies.published.map { |r|
               { body: r.body, author_name: r.author_name, created_at: r.created_at&.iso8601 }

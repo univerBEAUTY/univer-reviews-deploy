@@ -18,6 +18,10 @@
     cron: "30 6 * * *"
     class: UnivercampusSyncAllJob
     queue: imports
+  process_pending_review_media:
+    cron: "*/10 * * * *"
+    class: ProcessPendingReviewMediaJob
+    queue: imports
   dispatch_due_campaign_sends:
     cron: "* * * * *"
     class: DispatchDueCampaignSendsJob

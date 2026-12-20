@@ -79,7 +79,7 @@ describe('layout showcase', () => {
     // Só 1 de 3 é verificada: não pode dizer "3 avaliações verificadas".
     expect(root.querySelector('.ur-sc-count')?.textContent?.replace(/\s+/g, ' ')).toContain('3 avaliações · 1 verificadas')
     expect(root.querySelector('.ur-sc-note')).toBeNull()
-    expect(root.querySelectorAll('.ur-sc-thumb')).toHaveLength(1)
+    expect(root.querySelectorAll('.ur-sc-thumbs .ur-tile')).toHaveLength(1)
     expect([...root.querySelectorAll('[data-star]')].map(b => (b as HTMLElement).dataset.star)).toEqual(['5', '4'])
     expect(root.querySelector('[data-media="with_media"] sup')?.textContent).toBe('1')
   })

@@ -256,6 +256,8 @@ Rails.application.routes.draw do
         # Public proxy for workspace brand assets (custom rating icon). The
         # token is urlsafe-base64 of the object key; the controller only
         # serves keys under public/workspaces/<id>/brand/.
+        get  "media/:workspace_id/:id/:file", to: "media#show", format: false,
+             constraints: { file: /(file|thumb)\.[a-z0-9]{3,4}/ }
         get  "brand-assets/rating-icon/:token", to: "brand_assets#rating_icon",
              constraints: { token: /[A-Za-z0-9_\-]+/ }
       end

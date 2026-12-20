@@ -43,9 +43,12 @@ class StorageService
   # Fetch an object's bytes + content-type so the API can stream it to the
   # browser (public brand-asset proxy). Returns nil when the key is absent
   # so callers can 404 cleanly instead of 500ing on a missing object.
-  def download(key)
-    obj = @client.get_object(bucket: @bucket, key: key)
-    { body: obj.body.read, content_type: obj.content_type }
+  #
+  # `range` is an HTTP byte range ("bytes=0-1023"); the reply then carries
+  # `content_range` so the proxy can answer 206 (video seeking, iOS playback).
+  def download(key, range: nil)
+    obj = @client.get_object({ bucket: @bucket, key: key, range: range }.compact)
+    { body: obj.body.read, content_type: obj.content_type, content_range: obj.content_range }
   rescue Aws::S3::Errors::NoSuchKey, Aws::S3::Errors::NotFound
     nil
   end

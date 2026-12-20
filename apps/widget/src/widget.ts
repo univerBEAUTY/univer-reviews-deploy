@@ -7,7 +7,15 @@
 interface ReviewMedia {
   type: 'image' | 'video'
   url: string
-  thumb_url: string
+  /** Miniatura da foto ou capa do vídeo. Nula enquanto o vídeo não tem capa. */
+  thumb_url?: string | null
+  duration_sec?: number | null
+}
+
+/** Uma foto ou vídeo na galeria, com a avaliação de onde veio. */
+interface GalleryItem {
+  media: ReviewMedia
+  review: Review
 }
 
 interface Reply {
@@ -155,6 +163,13 @@ const i18n: Record<string, Record<string, string>> = {
     sc_recommend: 'recomendam este produto',
     sc_write: 'Escrever avaliação',
     sc_media_title: 'Fotos e vídeos de clientes',
+    g_photo: 'Foto',
+    g_video: 'Vídeo',
+    g_of: 'de',
+    g_close: 'Fechar',
+    g_prev: 'Anterior',
+    g_next: 'Próxima',
+    g_error: 'Não foi possível abrir este arquivo.',
     sc_media_link: 'Ver avaliações com mídia',
     sc_with_media: 'Com foto ou vídeo',
     sc_sort: 'Ordenar:',
@@ -250,6 +265,13 @@ const i18n: Record<string, Record<string, string>> = {
     sc_recommend: 'recommend this product',
     sc_write: 'Write a review',
     sc_media_title: 'Customer photos & videos',
+    g_photo: 'Photo',
+    g_video: 'Video',
+    g_of: 'of',
+    g_close: 'Close',
+    g_prev: 'Previous',
+    g_next: 'Next',
+    g_error: 'This file could not be opened.',
     sc_media_link: 'See reviews with media',
     sc_with_media: 'With photo or video',
     sc_sort: 'Sort:',
@@ -543,15 +565,38 @@ button { font-family: inherit; cursor: pointer; }
   -webkit-line-clamp: 6; overflow: hidden; word-break: break-word;
 }
 
-.ur-media-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.ur-media-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.ur-media-row + .ur-reply { margin-top: 12px; }
 .ur-media-thumb {
   width: 56px; height: 56px; border-radius: 6px; object-fit: cover;
-  border: 1px solid var(--ur-border); cursor: pointer; position: relative;
+  border: 1px solid var(--ur-border); position: relative;
 }
-.ur-media-thumb.video::after {
-  content: '▶'; position: absolute; inset: 0;
-  display: flex; align-items: center; justify-content: center;
-  background: rgba(0,0,0,0.4); color: #fff; border-radius: 6px;
+.ur-tile {
+  position: relative; flex: none; width: 96px; height: 96px; padding: 0; overflow: hidden;
+  border: 0; border-radius: 10px; background: var(--ur-border-soft); cursor: zoom-in;
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,.08); -webkit-tap-highlight-color: transparent;
+}
+.ur-tile img, .ur-tile video {
+  display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none;
+  transition: transform .35s ease;
+}
+.ur-tile:hover img, .ur-tile:hover video { transform: scale(1.05); }
+.ur-tile:focus-visible { outline: 2px solid var(--ur-text); outline-offset: 2px; }
+.ur-tile-play {
+  position: absolute; top: 50%; left: 50%; width: 34px; height: 34px; margin: -17px 0 0 -17px;
+  border-radius: 50%; background: rgba(255,255,255,.94); box-shadow: 0 2px 10px rgba(0,0,0,.28);
+}
+.ur-tile-play::after {
+  content: ''; position: absolute; top: 11px; left: 13px;
+  border-style: solid; border-width: 6px 0 6px 10px; border-color: transparent transparent transparent #111827;
+}
+.ur-tile-time {
+  position: absolute; right: 6px; bottom: 6px; padding: 1px 6px; border-radius: 5px;
+  background: rgba(0,0,0,.68); color: #fff; font-size: 11px; line-height: 16px; font-variant-numeric: tabular-nums;
+}
+.ur-tile-more {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  background: rgba(0,0,0,.55); color: #fff; font-size: 18px; font-weight: 600;
 }
 
 .ur-reply {
@@ -812,16 +857,6 @@ button { font-family: inherit; cursor: pointer; }
 }
 
 
-/* ── Lightbox ─────────────────────────────────────────────────────────────── */
-.ur-lightbox {
-  position: fixed; inset: 0; background: rgba(0,0,0,0.85);
-  display: flex; align-items: center; justify-content: center;
-  z-index: 99999; cursor: zoom-out;
-}
-.ur-lightbox img, .ur-lightbox video {
-  max-width: 90%; max-height: 90%; border-radius: 4px;
-}
-
 /* ── Responsive ───────────────────────────────────────────────────────────── */
 /* Tablet: 2 columns */
 /* ── Showcase layout (vitrine de e-commerce) ─────────────────────────────── */
@@ -851,16 +886,9 @@ button { font-family: inherit; cursor: pointer; }
 .ur-sc-media-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; }
 .ur-sc-media-title { font-size: 13px; font-weight: 600; }
 .ur-sc-link { background: none; border: none; padding: 0; font-size: 12px; color: var(--ur-text); text-decoration: underline; }
-.ur-sc-thumbs { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+.ur-sc-thumbs { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; padding: 2px; margin: 0 -2px; }
 .ur-sc-thumbs::-webkit-scrollbar { display: none; }
-.ur-sc-thumb {
-  position: relative; width: 64px; height: 64px; flex-shrink: 0; border-radius: 6px;
-  object-fit: cover; background: var(--ur-border-soft) center/cover; border: 1px solid var(--ur-border); cursor: zoom-in;
-}
-.ur-sc-thumb.video::after {
-  content: '▶'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
-  color: #fff; font-size: 16px; text-shadow: 0 1px 3px rgba(0,0,0,.5);
-}
+.ur-sc-thumbs .ur-tile { width: 104px; height: 104px; scroll-snap-align: start; }
 .ur-sc-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
 .ur-sc-chips { display: flex; gap: 6px; flex-wrap: wrap; }
 .ur-sc-chip {
@@ -979,7 +1007,7 @@ class UniverReviewsWidget extends HTMLElement {
 
   // Layout `showcase`: miniaturas da faixa "Fotos e vídeos de clientes" e o
   // estado do botão "Carregar mais", que acumula páginas em vez de trocá-las.
-  private mediaStrip: ReviewMedia[] = []
+  private mediaStrip: GalleryItem[] = []
   private loadingMore = false
 
   private showReviewForm = false
@@ -1272,7 +1300,7 @@ class UniverReviewsWidget extends HTMLElement {
     if (!r.ok) return
     const json = await r.json()
     const reviews: Review[] = json.data || []
-    this.mediaStrip = reviews.reduce<ReviewMedia[]>((acc, rv) => acc.concat(rv.media || []), []).slice(0, 8)
+    this.mediaStrip = reviews.reduce<GalleryItem[]>((acc, rv) => acc.concat(toGallery(rv)), []).slice(0, 12)
   }
 
   private async loadMore() {
@@ -1566,7 +1594,7 @@ class UniverReviewsWidget extends HTMLElement {
   <div class="ur-card-stars">${this.renderStars(r.rating)}</div>
   ${r.title ? `<h3 class="ur-card-title">${escapeHtml(r.title)}</h3>` : ''}
   <p class="ur-card-body">${escapeHtml(r.body || '')}</p>
-  ${this.renderMediaRow(r.media, 'ur-media-row', 'ur-media-thumb')}
+  ${this.renderMediaRow(toGallery(r), 'ur-media-row', r.id, 4)}
   ${r.replies && r.replies[0] ? `
     <div class="ur-reply">
       <div class="ur-reply-label">${this.t('store_reply')}</div>
@@ -1585,20 +1613,28 @@ class UniverReviewsWidget extends HTMLElement {
 </article>`
   }
 
-  // Miniaturas clicáveis (abrem o lightbox). Usada pelos cards e pela faixa
-  // "Fotos e vídeos de clientes" do layout `showcase`.
-  private renderMediaRow(media: ReviewMedia[], rowClass: string, thumbClass: string): string {
-    if (!media || media.length === 0) return ''
+  // Miniaturas clicáveis (abrem a galeria). `set` é o id da avaliação, ou
+  // "strip" na faixa "Fotos e vídeos de clientes" do layout `showcase`.
+  private renderMediaRow(items: GalleryItem[], rowClass: string, set: string, max = items.length): string {
+    if (items.length === 0) return ''
+    const rest = items.length - max
     return `
     <div class="${rowClass}">
-      ${media.map(m => `
-        <${m.type === 'video' ? 'div' : 'img'}
-          class="${thumbClass} ${m.type === 'video' ? 'video' : ''}"
-          ${m.type === 'image' ? `src="${escapeHtml(m.thumb_url || m.url)}" alt="" loading="lazy"` : `style="background:url('${escapeHtml(m.thumb_url || '')}') center/cover"`}
-          data-lightbox="${escapeHtml(m.url)}"
-          data-type="${m.type}"
-        ${m.type === 'video' ? '></div>' : '/>'}
-      `).join('')}
+      ${items.slice(0, max).map(({ media: m, review }, i) => {
+        const video = m.type === 'video'
+        const label = `${this.t(video ? 'g_video' : 'g_photo')} ${i + 1} ${this.t('g_of')} ${items.length}, ${review.author_name || 'Anônimo'}`
+        // Vídeo ainda sem capa: o próprio navegador mostra um quadro do começo.
+        const preview = video && !m.thumb_url
+          ? `<video src="${escapeHtml(m.url)}#t=0.5" preload="metadata" muted playsinline tabindex="-1"></video>`
+          : `<img src="${escapeHtml(m.thumb_url || m.url)}" alt="" loading="lazy" decoding="async" />`
+        return `
+        <button type="button" class="ur-tile" data-gallery="${escapeHtml(set)}" data-i="${i}" aria-label="${escapeHtml(label)}">
+          ${preview}
+          ${video ? '<span class="ur-tile-play"></span>' : ''}
+          ${video && m.duration_sec ? `<span class="ur-tile-time">${formatDuration(m.duration_sec)}</span>` : ''}
+          ${rest > 0 && i === max - 1 ? `<span class="ur-tile-more">+${rest}</span>` : ''}
+        </button>`
+      }).join('')}
     </div>`
   }
 
@@ -1655,7 +1691,7 @@ class UniverReviewsWidget extends HTMLElement {
       <span class="ur-sc-media-title">${this.t('sc_media_title')}</span>
       <button class="ur-sc-link" data-media="with_media">${this.t('sc_media_link')}</button>
     </div>
-    ${this.renderMediaRow(this.mediaStrip, 'ur-sc-thumbs', 'ur-sc-thumb')}
+    ${this.renderMediaRow(this.mediaStrip, 'ur-sc-thumbs', 'strip')}
   </div>` : ''}
 </section>`
   }
@@ -1733,7 +1769,7 @@ ${allVerified ? `<div class="ur-sc-note">${this.t('sc_all_verified')}</div>` : '
     </div>
     ${r.title ? `<h3 class="ur-sc-title">${escapeHtml(r.title)}</h3>` : ''}
     ${r.body ? `<p class="ur-sc-body">${escapeHtml(r.body)}</p>` : ''}
-    ${this.renderMediaRow(r.media, 'ur-media-row', 'ur-media-thumb')}
+    ${this.renderMediaRow(toGallery(r), 'ur-media-row', r.id, 4)}
     ${r.replies && r.replies[0] ? `
       <div class="ur-reply">
         <div class="ur-reply-label">${this.t('store_reply')}</div>
@@ -1930,9 +1966,21 @@ ${allVerified ? `<div class="ur-sc-note">${this.t('sc_all_verified')}</div>` : '
       })
     })
 
-    root.querySelectorAll<HTMLElement>('[data-lightbox]').forEach(el => {
-      el.addEventListener('click', () => {
-        this.openLightbox(el.dataset.lightbox!, el.dataset.type as 'image' | 'video')
+    root.querySelectorAll<HTMLButtonElement>('.ur-tile').forEach(tile => {
+      const set = tile.dataset.gallery!
+      tile.addEventListener('click', () => {
+        const review = this.reviews.find(r => r.id === set)
+        const items = set === 'strip' ? this.mediaStrip : review ? toGallery(review) : []
+        openGallery(items, Number(tile.dataset.i), tile, {
+          t: key => this.t(key),
+          locale: this.locale,
+        })
+      })
+      // Arquivo fora do ar: melhor não mostrar do que deixar um quadro vazio.
+      tile.querySelector('img, video')?.addEventListener('error', () => {
+        const row = tile.parentElement
+        tile.remove()
+        if (row && !row.querySelector('.ur-tile')) (row.closest('.ur-sc-media') || row).remove()
       })
     })
 
@@ -2119,22 +2167,147 @@ ${allVerified ? `<div class="ur-sc-note">${this.t('sc_all_verified')}</div>` : '
       })
     }
   }
+}
 
-  private openLightbox(url: string, type: 'image' | 'video') {
-    const lb = document.createElement('div')
-    lb.className = 'ur-lightbox'
-    lb.innerHTML = type === 'video'
-      ? `<video src="${url}" controls autoplay></video>`
-      : `<img src="${url}" alt="" />`
-    lb.addEventListener('click', () => lb.remove())
-    document.body.appendChild(lb)
-    const style = document.createElement('style')
-    style.textContent = `
-      .ur-lightbox{position:fixed;inset:0;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;z-index:99999;cursor:zoom-out}
-      .ur-lightbox img,.ur-lightbox video{max-width:90%;max-height:90%;border-radius:4px}
-    `
-    lb.appendChild(style)
+// ─── Galeria ────────────────────────────────────────────────────────────────
+// Foto ou vídeo em tela cheia com a avaliação ao lado. Vive num shadow root
+// próprio no <body>: fora do widget, para nenhum `transform` do tema prender o
+// `position: fixed`, e isolada do CSS da loja.
+
+function toGallery(review: Review): GalleryItem[] {
+  return (review.media || []).map(media => ({ media, review }))
+}
+
+function formatDuration(sec: number): string {
+  const s = Math.max(0, Math.round(sec))
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+}
+
+const GALLERY_CSS = `
+*{box-sizing:border-box}
+.g{position:fixed;inset:0;z-index:2147483000;display:grid;grid-template-columns:1fr 360px;background:rgba(10,12,16,.94);color:#111827;font:14px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;animation:f .18s ease}
+@keyframes f{from{opacity:0}}
+.stage{position:relative;display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;padding:28px 76px;touch-action:pan-y}
+.stage img,.stage video{display:block;max-width:100%;max-height:100%;border-radius:10px;background:#000}
+.stage video{width:auto;height:100%}
+.err{color:#d1d5db}
+button{font:inherit;cursor:pointer}
+.nav,.x{position:absolute;display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;transition:background .15s}
+.nav:hover,.x:hover{background:rgba(255,255,255,.26)}
+.nav{top:50%;margin-top:-22px}.prev{left:16px}.next{right:16px}
+.x{top:16px;left:16px}
+.n{position:absolute;top:27px;left:50%;transform:translateX(-50%);color:#e5e7eb;font-size:13px;font-variant-numeric:tabular-nums}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.info{display:flex;flex-direction:column;gap:10px;min-height:0;overflow:auto;padding:28px 24px;background:#fff}
+.info :focus-visible{outline-color:#111827}
+.who{font-size:16px;font-weight:600}
+.meta{display:flex;align-items:center;gap:8px;color:#6b7280;font-size:13px}
+.st{color:#fbbf24;font-size:16px;letter-spacing:1px}.st i{color:#e5e7eb;font-style:normal}
+.b{align-self:flex-start;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:500}
+.ok{background:#ecfdf5;color:#047857}.ai{background:#f3f4f6;color:#374151;border:1px solid #d1d5db}
+h3{margin:4px 0 0;font-size:15px}p{margin:0;white-space:pre-line;overflow-wrap:anywhere}
+.re{padding:10px 12px;border-left:3px solid #d1d5db;background:#f9fafb;border-radius:0 6px 6px 0;font-size:13px}.re b{display:block;font-size:12px;color:#6b7280}
+@media(max-width:820px){.g{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}.stage{padding:64px 12px 12px}.info{max-height:34vh;padding:16px;gap:6px;border-radius:16px 16px 0 0}.stage video{width:100%;height:auto}.prev{left:8px}.next{right:8px}}
+@media(prefers-reduced-motion:reduce){.g{animation:none}}
+`
+
+function openGallery(
+  items: GalleryItem[],
+  start: number,
+  opener: HTMLElement,
+  ui: { t: (key: string) => string; locale: string },
+) {
+  if (items.length === 0) return
+  let i = Math.min(Math.max(start, 0), items.length - 1)
+  const host = document.createElement('div')
+  const root = host.attachShadow({ mode: 'open' })
+  const icon = (d: string) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`
+  root.innerHTML = `<style>${GALLERY_CSS}</style>
+<div class="g" role="dialog" aria-modal="true" aria-label="${escapeHtml(ui.t('sc_media_title'))}">
+  <div class="stage">
+    <div data-media style="display:contents"></div>
+    <span class="n" aria-live="polite"></span>
+    <button class="x" aria-label="${escapeHtml(ui.t('g_close'))}">${icon('M6 6l12 12M18 6L6 18')}</button>
+    ${items.length > 1 ? `
+    <button class="nav prev" aria-label="${escapeHtml(ui.t('g_prev'))}">${icon('M15 5l-7 7 7 7')}</button>
+    <button class="nav next" aria-label="${escapeHtml(ui.t('g_next'))}">${icon('M9 5l7 7-7 7')}</button>` : ''}
+  </div>
+  <aside class="info" tabindex="0"></aside>
+</div>`
+  const $ = <T extends HTMLElement>(sel: string) => root.querySelector<T>(sel)!
+
+  const show = () => {
+    const { media, review: r } = items[i]
+    const el = document.createElement(media.type === 'video' ? 'video' : 'img') as HTMLVideoElement & HTMLImageElement
+    if (media.type === 'video') {
+      el.controls = true
+      el.playsInline = true
+      el.autoplay = true
+      if (media.thumb_url) el.poster = media.thumb_url
+    } else {
+      el.alt = `${ui.t('g_photo')} ${i + 1} ${ui.t('g_of')} ${items.length}`
+    }
+    el.addEventListener('error', () => {
+      const msg = document.createElement('p')
+      msg.className = 'err'
+      msg.textContent = ui.t('g_error')
+      el.replaceWith(msg)
+    })
+    el.src = media.url
+    $('[data-media]').replaceChildren(el)
+    $('.n').textContent = items.length > 1 ? `${i + 1} / ${items.length}` : ''
+
+    const d = new Date(r.created_at)
+    const date = Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString(ui.locale, { day: '2-digit', month: '2-digit', year: 'numeric' })
+    const reply = r.replies && r.replies[0]
+    $('.info').innerHTML = `
+      <span class="who">${escapeHtml(r.author_name || 'Anônimo')}</span>
+      <span class="meta"><span class="st" role="img" aria-label="${r.rating}/5">${'★'.repeat(r.rating)}<i>${'★'.repeat(5 - r.rating)}</i></span>${date}</span>
+      ${r.is_verified_purchase ? `<span class="b ok">${ui.t('verified')}</span>` : ''}
+      ${r.is_synthetic ? `<span class="b ai">${ui.t('ai_example')}</span>` : ''}
+      ${r.title ? `<h3>${escapeHtml(r.title)}</h3>` : ''}
+      ${r.body ? `<p>${escapeHtml(r.body)}</p>` : ''}
+      ${reply ? `<div class="re"><b>${ui.t('store_reply')}</b>${escapeHtml(reply.body)}</div>` : ''}`
   }
+  const go = (step: number) => { i = (i + step + items.length) % items.length; show() }
+
+  const overflow = document.documentElement.style.overflow
+  const close = () => {
+    document.removeEventListener('keydown', onKey, true)
+    document.documentElement.style.overflow = overflow
+    host.remove()
+    opener.focus()
+  }
+  const onKey = (e: KeyboardEvent) => {
+    if (e.key === 'Escape') { e.stopPropagation(); close() }
+    else if (e.key === 'ArrowLeft' && items.length > 1) go(-1)
+    else if (e.key === 'ArrowRight' && items.length > 1) go(1)
+    else if (e.key === 'Tab') {
+      // Mantém o foco dentro da galeria enquanto ela está aberta.
+      const all = Array.from(root.querySelectorAll<HTMLElement>('button, video, .info'))
+      const at = all.indexOf(root.activeElement as HTMLElement)
+      e.preventDefault()
+      all[(at + (e.shiftKey ? -1 : 1) + all.length) % all.length].focus()
+    }
+  }
+
+  $('.x').addEventListener('click', close)
+  root.querySelector('.prev')?.addEventListener('click', () => go(-1))
+  root.querySelector('.next')?.addEventListener('click', () => go(1))
+  const stage = $('.stage')
+  stage.addEventListener('click', e => { if (e.target === stage) close() })
+  let x = 0
+  stage.addEventListener('touchstart', e => { x = e.touches[0].clientX }, { passive: true })
+  stage.addEventListener('touchend', e => {
+    const dx = e.changedTouches[0].clientX - x
+    if (Math.abs(dx) > 50 && items.length > 1) go(dx > 0 ? -1 : 1)
+  })
+  document.addEventListener('keydown', onKey, true)
+  document.documentElement.style.overflow = 'hidden'
+  document.body.appendChild(host)
+  show()
+  $('.x').focus()
 }
 
 if (!customElements.get('univer-reviews')) {

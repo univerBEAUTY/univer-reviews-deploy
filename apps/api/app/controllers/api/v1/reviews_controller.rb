@@ -416,7 +416,7 @@ module Api
 
       def serialize_media(m)
         {
-          id: m.id, type: m.type, url: m.url, thumb_url: m.thumb_url,
+          id: m.id, type: m.type, url: m.staff_url, thumb_url: m.staff_thumb_url,
           width: m.width, height: m.height, duration_sec: m.duration_sec
         }
       end
