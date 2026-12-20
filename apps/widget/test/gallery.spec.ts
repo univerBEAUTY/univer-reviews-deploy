@@ -50,7 +50,7 @@ describe('miniaturas', () => {
     expect(first.querySelector('img')?.getAttribute('src')).toBe('https://cdn/v.jpg')
     expect(first.querySelector('.ur-tile-play')).not.toBeNull()
     expect(first.querySelector('.ur-tile-time')?.textContent).toBe('1:12')
-    expect(first.getAttribute('aria-label')).toBe('Vídeo 1 de 6, Isabela')
+    expect(first.getAttribute('aria-label')).toBe('Vídeo 1 de 6 · Isabela')
     expect(root.querySelectorAll('.ur-sc-card')[0].querySelectorAll('.ur-tile')).toHaveLength(4)
     expect(tile(3).querySelector('.ur-tile-more')?.textContent).toBe('+2')
   })

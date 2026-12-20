@@ -5,6 +5,16 @@
   - [default, 1]
   - [mailers, 1]
   - [imports, 1]
+# sidekiq-scheduler 5+ só lê a agenda dentro de :scheduler:.
+:scheduler:
+  :schedule:
+    process_pending_review_media:
+      cron: "*/10 * * * *"
+      class: ProcessPendingReviewMediaJob
+      queue: imports
+# ATENÇÃO: as rotinas abaixo estão no formato antigo e NÃO rodam. Antes de
+# movê-las para :scheduler:, confira os CampaignSend vencidos: a
+# dispatch_due_campaign_sends enviaria todos de uma vez aos clientes.
 :schedule:
   cleanup_expired_tokens:
     cron: "0 3 * * *"
@@ -17,10 +27,6 @@
   sync_univercampus_courses:
     cron: "30 6 * * *"
     class: UnivercampusSyncAllJob
-    queue: imports
-  process_pending_review_media:
-    cron: "*/10 * * * *"
-    class: ProcessPendingReviewMediaJob
     queue: imports
   dispatch_due_campaign_sends:
     cron: "* * * * *"

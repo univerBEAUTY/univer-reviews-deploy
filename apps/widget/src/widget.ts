@@ -1622,7 +1622,7 @@ class UniverReviewsWidget extends HTMLElement {
     <div class="${rowClass}">
       ${items.slice(0, max).map(({ media: m, review }, i) => {
         const video = m.type === 'video'
-        const label = `${this.t(video ? 'g_video' : 'g_photo')} ${i + 1} ${this.t('g_of')} ${items.length}, ${review.author_name || 'Anônimo'}`
+        const label = [this.t(video ? 'g_video' : 'g_photo'), i + 1, this.t('g_of'), items.length, '·', review.author_name || 'Anônimo'].join(' ')
         // Vídeo ainda sem capa: o próprio navegador mostra um quadro do começo.
         const preview = video && !m.thumb_url
           ? `<video src="${escapeHtml(m.url)}#t=0.5" preload="metadata" muted playsinline tabindex="-1"></video>`
@@ -1655,8 +1655,8 @@ class UniverReviewsWidget extends HTMLElement {
     const dist = s?.rating_distribution ?? [5, 4, 3, 2, 1].map(r => ({ rating: r, count: 0, percentage: 0 }))
     const reviewsWord = this.t('reviews').toLowerCase()
     const count = total > 0 && verified === total
-      ? `<strong>${total}</strong> ${reviewsWord} ${this.t('sc_verified')}`
-      : `<strong>${total}</strong> ${reviewsWord}${verified > 0 ? ` · ${verified} ${this.t('sc_verified')}` : ''}`
+      ? `<strong>${total}</strong> ${reviewsWord}&nbsp;${this.t('sc_verified')}`
+      : `<strong>${total}</strong> ${reviewsWord}${verified > 0 ? ` · ${verified}&nbsp;${this.t('sc_verified')}` : ''}`
     const recommend = total > 0 && typeof s?.recommend_percentage === 'number'
       ? `<div class="ur-sc-recommend"><span class="ur-sc-dot"></span><span><strong>${Math.round(s.recommend_percentage)}%</strong> ${this.t('sc_recommend')}</span></div>`
       : ''
@@ -2196,7 +2196,7 @@ button{font:inherit;cursor:pointer}
 .nav:hover,.x:hover{background:rgba(255,255,255,.26)}
 .nav{top:50%;margin-top:-22px}.prev{left:16px}.next{right:16px}
 .x{top:16px;left:16px}
-.n{position:absolute;top:27px;left:50%;transform:translateX(-50%);color:#e5e7eb;font-size:13px;font-variant-numeric:tabular-nums}
+.n{position:absolute;top:25px;left:50%;transform:translateX(-50%);padding:2px 10px;border-radius:99px;background:rgba(0,0,0,.6);color:#fff;font-size:13px}.n:empty{display:none}
 svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 :focus-visible{outline:2px solid #fff;outline-offset:2px}
 .info{display:flex;flex-direction:column;gap:10px;min-height:0;overflow:auto;padding:28px 24px;background:#fff}
@@ -2246,7 +2246,7 @@ function openGallery(
       el.autoplay = true
       if (media.thumb_url) el.poster = media.thumb_url
     } else {
-      el.alt = `${ui.t('g_photo')} ${i + 1} ${ui.t('g_of')} ${items.length}`
+      el.alt = [ui.t('g_photo'), i + 1, ui.t('g_of'), items.length].join(' ')
     }
     el.addEventListener('error', () => {
       const msg = document.createElement('p')
