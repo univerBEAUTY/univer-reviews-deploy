@@ -3,8 +3,8 @@
  * Plugin Name:       UniverReviews
  * Plugin URI:        https://univerreviews.com
  * Description:       Integração com a plataforma UniverReviews — sincronize avaliações com IA, exiba o widget e gerencie respostas diretamente no WordPress.
- * Version:           0.9.0
- * Requires at least: 6.0
+ * Version:           1.0.0
+ * Requires at least: 6.2
  * Requires PHP:      8.1
  * Author:            UniverReviews
  * Author URI:        https://univerreviews.com
@@ -24,13 +24,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-define( 'UNIVER_VERSION',     '0.9.0' );
+define( 'UNIVER_VERSION',     '1.0.0' );
 define( 'UNIVER_PLUGIN_DIR',  plugin_dir_path( __FILE__ ) );
 define( 'UNIVER_PLUGIN_URL',  plugin_dir_url( __FILE__ ) );
 define( 'UNIVER_API_URL',     'https://api.univerreviews.com' );
 define( 'UNIVER_WIDGET_CDN',  'https://api.univerreviews.com/widget.js' );
 define( 'UNIVER_MIN_PHP',     '8.1' );
-define( 'UNIVER_MIN_WP',      '6.0' );
+define( 'UNIVER_MIN_WP',      '6.2' );
 
 // ─── Compatibility check ──────────────────────────────────────────────────────
 
@@ -60,6 +60,8 @@ $includes = [
     'includes/class-vincular.php',
     'includes/class-compra-verificada.php',
     'includes/class-ponte-comando.php',
+    'includes/class-espelho.php',
+    'includes/class-hub-comando.php',
 ];
 
 foreach ( $includes as $file ) {
@@ -113,7 +115,7 @@ function univer_reviews_uninstall(): void {
         'univer_widget_theme_color', 'univer_sync_enabled', 'univer_auto_pull',
         'univer_last_pull_at', 'univer_last_push_at',
         'univer_vitrine_on_product_tab', 'univer_vitrine_per_page', 'univer_vitrine_show_write_review',
-        'univer_ponte_comando',
+        'univer_ponte_comando', 'univer_espelho_db', 'univer_espelho_em', 'univer_espelho_recente',
     ];
 
     foreach ( $options as $option ) {
@@ -122,6 +124,10 @@ function univer_reviews_uninstall(): void {
 
     wp_clear_scheduled_hook( 'univer_sync_reviews' );
     wp_clear_scheduled_hook( 'univer_vinculos_nota' );
+    wp_clear_scheduled_hook( 'univer_espelho_completo' );
+
+    global $wpdb;
+    $wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}univer_avaliacoes" );
 }
 
 // ─── Bootstrap ────────────────────────────────────────────────────────────────

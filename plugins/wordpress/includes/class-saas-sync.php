@@ -142,6 +142,10 @@ class Univer_SaaS_Sync {
      * @param string $comment_status 'approve' | 'hold' | 'spam' | 'trash'
      */
     public function sync_status_change( int $comment_id, string $comment_status ): void {
+        if ( Univer_Espelho::$aplicando ) {
+            return; // a mudança veio da plataforma
+        }
+
         if ( ! $this->is_configured() ) {
             return;
         }

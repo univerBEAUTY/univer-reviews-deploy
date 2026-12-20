@@ -1,7 +1,7 @@
 === UniverReviews ===
 Contributors: univerreviews
 Tags: reviews, avaliações, woocommerce, ratings, ia, ai, product reviews, review widget
-Requires at least: 6.0
+Requires at least: 6.2
 Tested up to: 6.7
 Requires PHP: 8.1
 Stable tag: 0.1.0
@@ -81,6 +81,11 @@ Avaliações são armazenadas na infraestrutura do UniverReviews (data centers n
 5. Widget em layout carousel
 
 == Changelog ==
+
+= 1.0.0 =
+* Hub no Univer Comando: todas as avaliações da plataforma em uma tela, com filtros, números, aprovar, recusar e responder
+* Recusa ou exclusão feita no painel do UniverReviews agora chega à loja
+* Requer WordPress 6.2
 
 = 0.9.0 =
 * Ponte com o Univer Comando: avaliações de 1 a 3 estrelas ainda não publicadas entram em Avaliações (Responder ou Recusadas) e abrem um caso ligado ao pedido, em Casos
