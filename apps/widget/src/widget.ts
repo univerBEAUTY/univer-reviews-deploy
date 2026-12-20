@@ -49,12 +49,13 @@ interface ReviewSummary {
 
 interface PublicQuestion {
   id: string
+  source?: 'customer' | 'store'
   body: string
   author_name: string | null
   answer: string | null
   answered_at: string | null
   helpful_count: number
-  created_at: string
+  created_at: string | null
 }
 
 type Layout = 'default' | 'compact' | 'grid' | 'carousel' | 'showcase'
@@ -160,10 +161,42 @@ const i18n: Record<string, Record<string, string>> = {
     sc_load_more: 'Carregar mais avaliações',
     sc_all_verified: 'Exibindo avaliações de compras verificadas',
     ai_example: 'Avaliação de exemplo · gerada por IA',
+    qa_title: 'Perguntas & Respostas',
+    qa_sub: 'Tire sua dúvida com a equipe antes de comprar.',
+    qa_cta: 'Perguntar',
+    qa_search: 'Buscar nas perguntas…',
+    qa_latest: 'Últimas perguntas',
+    qa_more: 'Ver mais perguntas e respostas',
+    qa_faq: 'Dúvida frequente',
+    qa_answered: 'respondidas',
+    qa_none_found: 'Nenhuma pergunta encontrada. Que tal perguntar?',
+    qa_empty: 'Ainda não há perguntas. Seja o primeiro a perguntar!',
+    qa_form_title: 'O que você quer saber sobre este produto?',
+    qa_form_ph: 'Escreva sua pergunta…',
+    qa_email_hint: 'Seu e-mail (para receber a resposta)',
+    qa_privacy: 'A equipe responde e avisa você por e-mail. Seu e-mail não aparece na página.',
+    qa_send: 'Enviar pergunta',
+    qa_thanks: 'Pergunta enviada! Avisamos por e-mail quando respondermos.',
   },
   'en-US': {
     reviews: 'Reviews',
     qa: 'Q&A',
+    qa_title: 'Questions & Answers',
+    qa_sub: 'Ask the team before you buy.',
+    qa_cta: 'Ask a question',
+    qa_search: 'Search questions…',
+    qa_latest: 'Latest questions',
+    qa_more: 'See more questions and answers',
+    qa_faq: 'FAQ',
+    qa_answered: 'answered',
+    qa_none_found: 'No questions found. Ask one!',
+    qa_empty: 'No questions yet. Be the first to ask!',
+    qa_form_title: 'What would you like to know about this product?',
+    qa_form_ph: 'Write your question…',
+    qa_email_hint: 'Your e-mail (to get the answer)',
+    qa_privacy: 'We answer by e-mail. Your e-mail is not shown on the page.',
+    qa_send: 'Send question',
+    qa_thanks: 'Question sent! We will e-mail you when it is answered.',
     write_review: 'WRITE A REVIEW',
     ask_question: 'Ask a Question',
     no_reviews: 'No reviews yet. Be the first!',
@@ -739,6 +772,45 @@ button { font-family: inherit; cursor: pointer; }
 .ur-qa-pending {
   margin-left: 32px; font-size: 12px; font-style: italic; color: var(--ur-text-muted);
 }
+/* Perguntas & Respostas — mesma linguagem visual da vitrine (cartão 12px, botão 8px) */
+.ur-qa2 { margin-top: 20px; border: 1px solid var(--ur-border); border-radius: 12px; padding: 20px; background: var(--ur-surface); }
+.ur-qa2-h { display: flex; align-items: baseline; gap: 12px; }
+.ur-qa2-h h3 { margin: 0; flex: 1; font-size: 18px; font-weight: 700; letter-spacing: -0.01em; color: var(--ur-text); }
+.ur-qa2-n { font-size: 12px; color: var(--ur-text-soft); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ur-qa2-sub { margin: 4px 0 14px; font-size: 13px; color: var(--ur-text-soft); }
+.ur-qa-cta { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px;
+  background: var(--ur-text); color: #fff; border: 0; border-radius: 8px; padding: 12px 16px;
+  font-size: 14px; font-weight: 600; transition: opacity .15s, transform .1s; }
+.ur-qa-cta:hover { opacity: .9; }
+.ur-qa-cta:active { transform: translateY(1px); }
+.ur-qa-cta svg { width: 16px; height: 16px; }
+.ur-qa-search { display: flex; align-items: center; gap: 8px; margin: 12px 0 18px; padding: 0 12px;
+  background: var(--ur-surface-soft); border: 1px solid transparent; border-radius: 8px; color: var(--ur-text-muted); transition: border-color .15s, box-shadow .15s; }
+.ur-qa-search:focus-within { border-color: var(--ur-accent); box-shadow: 0 0 0 3px var(--ur-accent-soft); background: var(--ur-surface); }
+.ur-qa-search input { flex: 1; border: 0; background: transparent; padding: 11px 0; font: inherit; font-size: 14px; color: var(--ur-text); outline: none; min-width: 0; -webkit-appearance: none; appearance: none; }
+.ur-qa-lb { margin: 0; padding-bottom: 2px; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--ur-text-muted); }
+.ur-qa-it { padding: 14px 0; border-top: 1px solid var(--ur-border-soft); }
+.ur-qa-lb + .ur-qa-it { border-top: 0; }
+.ur-qa-it.ur-hide { display: none; }
+.ur-qa-it-q { font-size: 15px; font-weight: 500; line-height: 1.45; color: var(--ur-text); margin-bottom: 6px; overflow-wrap: anywhere; }
+.ur-qa-it-a { display: flex; gap: 10px; font-size: 14px; line-height: 1.6; color: var(--ur-text-soft); overflow-wrap: anywhere; }
+.ur-qa-it-a i { flex: none; width: 12px; height: 13px; margin: 3px 0 0 4px; border-left: 1.5px solid var(--ur-border); border-bottom: 1.5px solid var(--ur-border); border-bottom-left-radius: 3px; }
+.ur-qa-dt { color: var(--ur-text-muted); font-size: 12px; white-space: nowrap; }
+.ur-qa-tag { display: inline-flex; align-items: center; margin: 8px 0 0 26px; font-size: 11px; font-weight: 600; line-height: 1;
+  color: var(--ur-text-soft); background: var(--ur-surface-soft); border-radius: 6px; padding: 5px 8px; }
+.ur-qa-more { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; margin-top: 6px;
+  background: var(--ur-surface); border: 1px solid var(--ur-border); border-radius: 8px; padding: 11px 16px;
+  font-size: 13px; font-weight: 600; color: var(--ur-text); transition: background .15s; }
+.ur-qa-more:hover { background: var(--ur-surface-soft); }
+.ur-qa-none { padding: 16px 0 4px; color: var(--ur-text-soft); font-size: 14px; text-align: center; }
+.ur-qa-hp { position: absolute !important; left: -9999px !important; width: 1px; height: 1px; opacity: 0; }
+.ur-qa-note { margin: 12px 0 0; font-size: 12px; line-height: 1.5; color: var(--ur-text-muted); }
+@media (max-width: 640px) {
+  .ur-qa2 { padding: 16px; }
+  .ur-qa-it-q { font-size: 14.5px; }
+  .ur-qa-it-a { font-size: 13.5px; }
+}
+
 
 /* ── Lightbox ─────────────────────────────────────────────────────────────── */
 .ur-lightbox {
@@ -912,6 +984,7 @@ class UniverReviewsWidget extends HTMLElement {
 
   private showReviewForm = false
   private showQuestionForm = false
+  private qaShown = 5
   private formSuccess: string | null = null
 
   // Cached workspace config so we only fetch once per element instance.
@@ -1105,7 +1178,9 @@ class UniverReviewsWidget extends HTMLElement {
         ? [this.fetchSummary(), this.fetchReviews()]
         : []
       if (this.showReviews && this.layout === 'showcase') tasks.push(this.fetchMediaStrip())
-      if (this.showQa) tasks.push(this.fetchQuestions())
+      // Perguntas só carregam quando o painel é aberto (ou já abre nele):
+      // a página do produto não paga essa requisição à toa.
+      if (this.showQa && this.activeTab === 'qa') tasks.push(this.fetchQuestions())
       await Promise.all(tasks)
     } catch (e) {
       console.warn('[univer-reviews]', e instanceof Error ? e.message : 'unknown')
@@ -1132,9 +1207,15 @@ class UniverReviewsWidget extends HTMLElement {
 
   private async fetchQuestions() {
     if (!this.productId) return
-    const r = await fetch(`${this.apiUrl}/api/v1/public/questions/${this.productId}`, {
-      headers: { 'X-Univer-Domain': window.location.hostname },
-    })
+    let r: Response
+    try {
+      r = await fetch(`${this.apiUrl}/api/v1/public/questions/${this.productId}`, {
+        headers: { 'X-Univer-Domain': window.location.hostname },
+      })
+    } catch {
+      this.questionsLoaded = true
+      return
+    }
     if (!r.ok) {
       this.questionsLoaded = true
       return
@@ -1323,66 +1404,64 @@ class UniverReviewsWidget extends HTMLElement {
 
   // ─── Q&A ─────────────────────────────────────────────────────────────────
   private renderQa(): string {
-    if (this.loading && !this.questionsLoaded) {
+    if (!this.questionsLoaded) {
       return `<div class="ur-loading"><div class="ur-spinner"></div>${this.t('loading')}</div>`
     }
     const items = this.questions
+    const ic = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>'
+    const lupa = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>'
+    const list = items.map((q, i) => this.renderQaCard(q, i >= this.qaShown)).join('')
     return `
-<div class="ur-qa-head">
-  <div>
-    <h3 class="ur-qa-title">${this.t('qa')}</h3>
-    <p class="ur-qa-sub">${items.length} ${this.t('qa').toLowerCase()}</p>
-  </div>
-  <button class="ur-qa-ask-btn" data-action="open-question-form">${this.t('ask_question')}</button>
-</div>
-${items.length === 0
-  ? `<div class="ur-empty">${this.t('no_questions')}</div>`
-  : `<div class="ur-qa-list">${items.map(q => this.renderQaCard(q)).join('')}</div>`}`
+<section class="ur-qa2">
+  <div class="ur-qa2-h"><h3>${this.t('qa_title')}</h3>${items.length ? `<span class="ur-qa2-n">${items.length} ${this.t('qa_answered')}</span>` : ''}</div>
+  <p class="ur-qa2-sub">${this.t('qa_sub')}</p>
+  <button type="button" class="ur-qa-cta" data-action="open-question-form">${ic} ${this.t('qa_cta')}</button>
+  ${items.length > 3 ? `<label class="ur-qa-search">${lupa}<input type="search" data-qa-search placeholder="${this.t('qa_search')}" aria-label="${this.t('qa_search')}"></label>` : '<div style="height:16px"></div>'}
+  ${items.length === 0
+    ? `<div class="ur-qa-none">${this.t('qa_empty')}</div>`
+    : `<p class="ur-qa-lb">${this.t('qa_latest')}</p>${list}
+       <div class="ur-qa-none" data-qa-none hidden>${this.t('qa_none_found')}</div>
+       ${items.length > this.qaShown ? `<button type="button" class="ur-qa-more" data-action="qa-more">${this.t('qa_more')} <span aria-hidden="true">(${items.length - this.qaShown})</span></button>` : ''}`}
+</section>`
   }
 
-  private renderQaCard(q: PublicQuestion): string {
-    const time = relativeTime(q.created_at, this.locale)
-    const author = q.author_name?.trim() || ''
+  private renderQaCard(q: PublicQuestion, hidden = false): string {
+    const store = q.source === 'store'
+    let date = ''
+    if (!store && q.answered_at) {
+      const d = new Date(q.answered_at)
+      if (!Number.isNaN(d.getTime())) date = d.toLocaleDateString(this.locale)
+    }
+    const hay = escapeHtml(`${q.body} ${q.answer || ''}`.toLowerCase())
     return `
-<article class="ur-qa-card">
-  <div class="ur-qa-q">
-    <div class="ur-qa-q-mark">Q</div>
-    <div class="ur-qa-q-body">
-      ${escapeHtml(q.body)}
-      <div class="ur-qa-meta">${author ? escapeHtml(author) + ' · ' : ''}${time}</div>
-    </div>
-  </div>
-  ${q.answer
-    ? `<div class="ur-qa-a">
-         <div class="ur-qa-a-label">${this.t('store_reply')}</div>
-         ${escapeHtml(q.answer)}
-       </div>`
-    : ''}
+<article class="ur-qa-it${hidden ? ' ur-hide' : ''}" data-qa-item data-hay="${hay}">
+  <div class="ur-qa-it-q">${escapeHtml(q.body)}</div>
+  ${q.answer ? `<div class="ur-qa-it-a"><i></i><div>${escapeHtml(q.answer)}${date ? ` <span class="ur-qa-dt">${date}</span>` : ''}</div></div>` : ''}
+  ${store ? `<span class="ur-qa-tag">${this.t('qa_faq')}</span>` : ''}
 </article>`
   }
 
   private renderQuestionForm(): string {
     return `
 <div class="ur-form-overlay" data-action="close-question-form">
-  <form class="ur-form" data-action="submit-question-form" id="ur-q-form">
-    <h3 class="ur-form-title">${this.t('ask_question')}</h3>
+  <form class="ur-form" data-action="submit-question-form" id="ur-q-form" novalidate>
+    <h3 class="ur-form-title">${this.t('qa_form_title')}</h3>
     ${this.formSuccess ? `<div class="ur-form-success">${this.formSuccess}</div>` : ''}
     <div class="ur-field">
-      <label class="ur-label">${this.t('your_name')}</label>
-      <input class="ur-input" name="author_name" required />
+      <textarea class="ur-textarea" name="body" placeholder="${this.t('qa_form_ph')}" aria-label="${this.t('qa_form_ph')}" required minlength="6" maxlength="1000"></textarea>
     </div>
     <div class="ur-field">
-      <label class="ur-label">${this.t('your_email')}</label>
-      <input class="ur-input" name="author_email" type="email" required />
+      <input class="ur-input" name="author_name" placeholder="${this.t('your_name')}" aria-label="${this.t('your_name')}" autocomplete="given-name" maxlength="120" required />
     </div>
     <div class="ur-field">
-      <label class="ur-label">${this.t('question_ph')}</label>
-      <textarea class="ur-textarea" name="body" placeholder="${this.t('question_ph')}" required minlength="6"></textarea>
+      <input class="ur-input" name="author_email" type="email" placeholder="${this.t('qa_email_hint')}" aria-label="${this.t('qa_email_hint')}" autocomplete="email" maxlength="254" required />
     </div>
+    <input class="ur-qa-hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
     <div class="ur-form-actions">
       <button type="button" class="ur-btn" data-action="close-question-form">${this.t('cancel')}</button>
-      <button type="submit" class="ur-btn primary">${this.t('submit')}</button>
+      <button type="submit" class="ur-btn primary">${this.t('qa_send')}</button>
     </div>
+    <p class="ur-qa-note">${this.t('qa_privacy')}</p>
   </form>
 </div>`
   }
@@ -1876,6 +1955,28 @@ ${allVerified ? `<div class="ur-sc-note">${this.t('sc_all_verified')}</div>` : '
       })
     })
 
+    // Perguntas & Respostas: busca local (sem re-render, mantém o foco) e "ver mais"
+    const qaSearch = root.querySelector<HTMLInputElement>('[data-qa-search]')
+    qaSearch?.addEventListener('input', () => {
+      const term = qaSearch.value.trim().toLowerCase()
+      const items = root.querySelectorAll<HTMLElement>('[data-qa-item]')
+      let shown = 0
+      items.forEach((el, i) => {
+        const hay = (el.dataset.hay || '')
+        const ok = term ? hay.includes(term) : i < this.qaShown
+        el.classList.toggle('ur-hide', !ok)
+        if (ok) shown++
+      })
+      const none = root.querySelector<HTMLElement>('[data-qa-none]')
+      if (none) none.hidden = !(term && shown === 0)
+      const more = root.querySelector<HTMLElement>('[data-action="qa-more"]')
+      if (more) more.style.display = term ? 'none' : ''
+    })
+    root.querySelector('[data-action="qa-more"]')?.addEventListener('click', () => {
+      this.qaShown += 10
+      this.render()
+    })
+
     // Open question form
     root.querySelector('[data-action="open-question-form"]')?.addEventListener('click', () => {
       this.showQuestionForm = true
@@ -1905,10 +2006,16 @@ ${allVerified ? `<div class="ur-sc-note">${this.t('sc_all_verified')}</div>` : '
         const body = String(fd.get('body') || '').trim()
         if (body.length < 6) { alert(this.t('body_required')); return }
 
+        const email = String(fd.get('author_email') || '').trim()
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { alert(this.t('email_required')); return }
+        if (!String(fd.get('author_name') || '').trim()) { alert(this.t('name_required')); return }
+        const sendBtn = qForm.querySelector<HTMLButtonElement>('button[type="submit"]')
+        if (sendBtn) { sendBtn.disabled = true; sendBtn.textContent = this.t('sending') }
         const payload = {
-          author_name:  fd.get('author_name'),
-          author_email: fd.get('author_email'),
+          author_name:  String(fd.get('author_name') || '').trim(),
+          author_email: email,
           body,
+          website: String(fd.get('website') || ''),
         }
         const r = await fetch(`${this.apiUrl}/api/v1/public/questions/${this.productId}`, {
           method: 'POST',
@@ -1919,14 +2026,14 @@ ${allVerified ? `<div class="ur-sc-note">${this.t('sc_all_verified')}</div>` : '
           body: JSON.stringify(payload),
         })
         if (r.ok) {
-          this.formSuccess = this.t('thank_question')
+          this.formSuccess = this.t('qa_thanks')
           this.render()
           setTimeout(() => {
             this.showQuestionForm = false
-            this.questionsLoaded = false
-            void this.fetchQuestions().then(() => this.render())
-          }, 2000)
+            this.render()
+          }, 2600)
         } else {
+          if (sendBtn) { sendBtn.disabled = false; sendBtn.textContent = this.t('qa_send') }
           const err = await r.json().catch(() => ({}))
           alert(err.message || this.t('error'))
         }

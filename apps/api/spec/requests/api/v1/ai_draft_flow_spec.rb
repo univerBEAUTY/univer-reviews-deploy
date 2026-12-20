@@ -77,14 +77,16 @@ RSpec.describe "AI draft flow", type: :request do
       )
     end
 
-    it "persists Q&A as draft with a gender" do
+    it "persists Q&A as a store draft without an invented author" do
       post "/api/v1/ai/bulk-create-questions",
            params: { product_id: product.id, count: 1 }.to_json, headers: headers
 
       expect(response).to have_http_status(:ok)
       q = workspace.questions.draft.first
       expect(q).to be_present
-      expect(%w[female male]).to include(q.author_gender)
+      expect(q.source).to eq("store")
+      expect(q.author_name).to be_nil
+      expect(q.author_gender).to be_nil
     end
   end
 

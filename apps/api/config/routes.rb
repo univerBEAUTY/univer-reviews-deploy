@@ -221,7 +221,9 @@ Rails.application.routes.draw do
       # /reviews/:id/status and /reviews/:id/replies endpoints but live under
       # the wp namespace so the plugin codepath is self-contained.
       namespace :wp do
-        post :sync
+        # `to:` explícito: sem ele o POST não chegava a SyncController#sync e
+        # respondia 500 do Rails (fora dos rescue_from do ApplicationController).
+        post :sync,    to: "sync#sync"
         get  :ping,    to: "sync#ping"
         get  :reviews, to: "sync#reviews"
         patch "reviews/:id/status", to: "sync#update_status"
