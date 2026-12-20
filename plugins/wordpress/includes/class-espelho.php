@@ -28,7 +28,7 @@ class Univer_Espelho {
     private const CRON       = 'univer_espelho_completo';
     private const POR_PAGINA = 100;
     private const PARALELO   = 5;
-    private const DETALHES   = 250; // por hora; a API aceita 600 chamadas por minuto
+    private const DETALHES   = 120; // por rodada; a API aceita 600 chamadas por minuto, divididas com a equipe
 
     /** Verdadeiro enquanto aplica na loja algo que já veio da plataforma (ver Univer_SaaS_Sync). */
     public static bool $aplicando = false;
@@ -156,16 +156,14 @@ class Univer_Espelho {
         $produtos = self::produtos();
         $rodada   = time();
         $base     = '/api/v1/reviews?sort=created_at&dir=desc&per_page=' . self::POR_PAGINA;
-        $lote     = [ $base . '&page=1', $base . '&page=2', $base . '&status=pending&page=1' ];
-        $ultima   = null;
-        foreach ( self::varias( $lote ) as $r ) {
+        $respostas = self::varias( [ 'p1' => $base . '&page=1', 'p2' => $base . '&page=2', 'pendentes' => $base . '&status=pending&page=1' ] );
+        foreach ( $respostas as $r ) {
             if ( null === $r ) {
                 return $out;
             }
-            $ultima        = $r;
             $out['lidas'] += self::gravar( (array) ( $r['data'] ?? [] ), $produtos, $rodada );
         }
-        for ( $p = 2; $p <= (int) ( $ultima['meta']['total_pages'] ?? 1 ); $p++ ) {
+        for ( $p = 2; $p <= (int) ( $respostas['pendentes']['meta']['total_pages'] ?? 1 ); $p++ ) {
             $r = Univer_Compra_Verificada::api( $base . '&status=pending&page=' . $p );
             if ( null === $r ) {
                 return $out;
