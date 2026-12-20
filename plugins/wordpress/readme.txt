@@ -82,6 +82,9 @@ Avaliações são armazenadas na infraestrutura do UniverReviews (data centers n
 
 == Changelog ==
 
+= 0.8.1 =
+* Avaliações com foto ou vídeo e as enviadas pelo widget recebem o selo de compra verificada quando um pedido pago confirma a compra. A aprovação continua manual
+
 = 0.8.0 =
 * "Migrar avaliações" virou "Vincular avaliações": o produto de destino passa a mostrar as avaliações, perguntas, nota e (opcional) vídeos da origem, sem copiar nem mover nada. Desvincular volta como era
 

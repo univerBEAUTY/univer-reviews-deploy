@@ -27,6 +27,7 @@ final class Univer_Reviews {
         $this->shortcode = new Univer_Shortcode();
         $this->vitrine   = new Univer_Vitrine();
         new Univer_Vincular();
+        new Univer_Compra_Verificada();
 
         if ( is_admin() ) {
             $this->admin = new Univer_Admin();
