@@ -82,6 +82,9 @@ Avaliações são armazenadas na infraestrutura do UniverReviews (data centers n
 
 == Changelog ==
 
+= 0.9.0 =
+* Ponte com o Univer Comando: avaliações de 1 a 3 estrelas ainda não publicadas entram em Avaliações (Responder ou Recusadas) e abrem um caso ligado ao pedido, em Casos
+
 = 0.8.1 =
 * Avaliações com foto ou vídeo e as enviadas pelo widget recebem o selo de compra verificada quando um pedido pago confirma a compra. A aprovação continua manual
 

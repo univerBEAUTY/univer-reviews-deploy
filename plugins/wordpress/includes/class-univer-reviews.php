@@ -28,6 +28,7 @@ final class Univer_Reviews {
         $this->vitrine   = new Univer_Vitrine();
         new Univer_Vincular();
         new Univer_Compra_Verificada();
+        new Univer_Ponte_Comando();
 
         if ( is_admin() ) {
             $this->admin = new Univer_Admin();

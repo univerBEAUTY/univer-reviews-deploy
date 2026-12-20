@@ -43,13 +43,13 @@ class Univer_Compra_Verificada {
 
         foreach ( $this->sem_selo() as $review ) {
             ++$out['conferidas'];
-            $produto = $this->produto_woo( (string) ( $review['product_id'] ?? '' ) );
+            $produto = self::produto_woo( (string) ( $review['product_id'] ?? '' ) );
             $quando  = (int) strtotime( (string) ( $review['created_at'] ?? '' ) );
             if ( ! $produto || ! $quando || ! self::comprou( (string) ( $review['author_email'] ?? '' ), $produto, $quando ) ) {
                 continue;
             }
             $id = (string) $review['id'];
-            if ( $gravar && null === $this->api( '/api/v1/reviews/' . rawurlencode( $id ), 'PATCH', [ 'review' => [ 'is_verified_purchase' => true ] ] ) ) {
+            if ( $gravar && null === self::api( '/api/v1/reviews/' . rawurlencode( $id ), 'PATCH', [ 'review' => [ 'is_verified_purchase' => true ] ] ) ) {
                 $out['falhas'][] = $id;
                 continue;
             }
@@ -66,15 +66,22 @@ class Univer_Compra_Verificada {
      * de wc_get_is_paid_statuses().
      */
     public static function comprou( string $email, int $produto, int $quando ): bool {
+        return null !== self::pedido_da_compra( $email, $produto, $quando );
+    }
+
+    /** O pedido pago mais recente com o produto, anterior à avaliação. */
+    public static function pedido_da_compra( string $email, int $produto, int $quando ): ?WC_Order {
         $email = sanitize_email( $email );
         if ( '' === $email ) {
-            return false;
+            return null;
         }
         $cliente = get_user_by( 'email', $email );
         $pedidos = wc_get_orders( [
             'customer' => $cliente ? [ $email, (int) $cliente->ID ] : $email,
             'type'     => 'shop_order',
             'limit'    => -1,
+            'orderby'  => 'date',
+            'order'    => 'DESC',
         ] );
         foreach ( $pedidos as $pedido ) {
             $pago = $pedido->get_date_paid();
@@ -83,11 +90,11 @@ class Univer_Compra_Verificada {
             }
             foreach ( $pedido->get_items() as $item ) {
                 if ( (int) $item->get_product_id() === $produto ) {
-                    return true;
+                    return $pedido;
                 }
             }
         }
-        return false;
+        return null;
     }
 
     /** Avaliações recentes do widget, pendentes ou aprovadas, ainda sem selo. */
@@ -96,7 +103,7 @@ class Univer_Compra_Verificada {
         $out    = [];
         $pagina = 1;
         do {
-            $r = $this->api( '/api/v1/reviews?source=widget&per_page=100&from=' . $desde . '&page=' . $pagina );
+            $r = self::api( '/api/v1/reviews?source=widget&per_page=100&from=' . $desde . '&page=' . $pagina );
             foreach ( (array) ( $r['data'] ?? [] ) as $review ) {
                 if ( empty( $review['is_verified_purchase'] ) && in_array( $review['status'] ?? '', [ 'pending', 'approved' ], true ) ) {
                     $out[] = $review;
@@ -109,14 +116,14 @@ class Univer_Compra_Verificada {
     }
 
     /** id do produto na plataforma → id no WooCommerce (0 se não for daqui). */
-    private function produto_woo( string $id ): int {
+    public static function produto_woo( string $id ): int {
         if ( '' === $id ) {
             return 0;
         }
         $chave = 'univer_produto_woo_' . md5( $id );
         $woo   = get_transient( $chave );
         if ( false === $woo ) {
-            $r = $this->api( '/api/v1/products/' . rawurlencode( $id ) );
+            $r = self::api( '/api/v1/products/' . rawurlencode( $id ) );
             if ( null === $r ) {
                 return 0;
             }
@@ -126,7 +133,7 @@ class Univer_Compra_Verificada {
         return (int) $woo;
     }
 
-    private function api( string $endpoint, string $method = 'GET', ?array $data = null ): ?array {
+    public static function api( string $endpoint, string $method = 'GET', ?array $data = null ): ?array {
         $args = [
             'method'  => $method,
             'timeout' => 15,
