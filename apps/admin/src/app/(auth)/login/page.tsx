@@ -52,6 +52,7 @@ function LoginContent() {
   const [mode, setMode] = useState<Mode>('password')
   const [loading, setLoading] = useState(false)
   const [googleLoading, setGoogleLoading] = useState(false)
+  const [univerhubLoading, setUniverhubLoading] = useState(false)
   const [magicSent, setMagicSent] = useState(false)
 
   const passwordForm = useForm<PasswordValues>({ resolver: zodResolver(passwordSchema) })
@@ -64,6 +65,8 @@ function LoginContent() {
       const map: Record<string, string> = {
         access_denied: 'Acesso não autorizado. Solicite um convite ao administrador.',
         signup_disabled: 'Cadastro desativado. Use uma conta autorizada.',
+        account_not_linked: 'Confirme o seu e-mail no univerhub e tente de novo, ou use e-mail e senha.',
+        oauth_code_verification_failed: 'Não foi possível entrar. Tente de novo ou use e-mail e senha.',
         invalid_provider: 'Provedor de login indisponível no momento.',
         no_workspace: 'Sua conta foi criada mas o workspace ainda está sendo provisionado. Tente novamente em alguns segundos — se persistir, fale com o suporte.',
         account_pending_deletion: 'Sua conta está com pedido de exclusão ativo. Faça login para reverter ou aguardar a exclusão permanente.',
@@ -116,6 +119,20 @@ function LoginContent() {
       setGoogleLoading(false)
     }
     // On success the browser is redirected — no need to setGoogleLoading(false)
+  }
+
+  const onUniverhubSignIn = async () => {
+    setUniverhubLoading(true)
+    // Redirects to accounts.univer.beauty; only comes back here on failure.
+    const { error } = await authClient.signIn.oauth2({
+      providerId: 'univerhub',
+      callbackURL: next,
+      errorCallbackURL: '/login',
+    })
+    if (error) {
+      toast.error('Não foi possível entrar pelo univerhub. Tente de novo ou use e-mail e senha.')
+      setUniverhubLoading(false)
+    }
   }
 
   const onMagicLinkSubmit = async (values: MagicLinkValues) => {
@@ -289,6 +306,34 @@ function LoginContent() {
               <SubmitButton loading={loading} label="Enviar link" icon={<Wand2 className="w-4 h-4" />} />
             </form>
           )}
+
+          <div className="flex items-center gap-3 my-4">
+            <div className="flex-1 h-px" style={{ background: 'var(--ur-border)' }} />
+            <span className="text-xs" style={{ color: 'var(--ur-text-muted)' }}>
+              ou
+            </span>
+            <div className="flex-1 h-px" style={{ background: 'var(--ur-border)' }} />
+          </div>
+
+          <button
+            type="button"
+            onClick={onUniverhubSignIn}
+            disabled={univerhubLoading || loading}
+            className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg text-sm font-medium transition-all duration-150"
+            style={{
+              background: 'var(--ur-bg)',
+              border: '1px solid var(--ur-border)',
+              color: 'var(--ur-text)',
+            }}
+          >
+            {univerhubLoading ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src="/univerhub-mark.png" alt="" width={18} height={18} />
+            )}
+            Entrar com o univerhub
+          </button>
         </motion.div>
 
         <p className="text-center mt-6 text-xs" style={{ color: 'var(--ur-text-muted)' }}>
