@@ -12,7 +12,7 @@
     "e2e:install": "playwright install --with-deps chromium"
   },
   "dependencies": {
-    "next": "^15.0.0",
+    "next": "^15.5.31",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "@tanstack/react-query": "^5.0.0",
@@ -25,8 +25,8 @@
     "date-fns": "^3.6.0",
     "date-fns-tz": "^3.1.0",
     "react-hook-form": "^7.51.0",
-    "zod": "^3.23.0",
-    "@hookform/resolvers": "^3.3.0",
+    "zod": "^4.6.6",
+    "@hookform/resolvers": "^5.2.2",
     "sonner": "^1.5.0",
     "cmdk": "^1.0.0",
     "@radix-ui/react-dialog": "^1.0.5",
@@ -47,10 +47,10 @@
     "cookies-next": "^4.2.0",
     "jose": "^5.2.0",
     "qs": "^6.12.0",
-    "better-auth": "1.6.11",
-    "drizzle-orm": "^0.36.0",
+    "better-auth": "1.7.30",
+    "drizzle-orm": "^0.45.2",
     "postgres": "^3.4.4",
-    "resend": "^4.0.0",
+    "resend": "~6.45.0",
     "bcryptjs": "^2.4.3",
     "@types/bcryptjs": "^2.4.6"
   },
@@ -62,8 +62,12 @@
     "tailwindcss": "^4.0.0",
     "@tailwindcss/postcss": "^4.0.0",
     "eslint": "^9.0.0",
-    "eslint-config-next": "^15.0.0",
+    "eslint-config-next": "^15.5.31",
     "drizzle-kit": "^0.31.4",
     "@playwright/test": "^1.48.0"
+  },
+  "overrides": {
+    "postcss": "^8.5.18",
+    "sharp": "^0.35.5"
   }
 }

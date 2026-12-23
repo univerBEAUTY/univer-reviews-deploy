@@ -11,14 +11,17 @@ module Payment
   #   verificationToken = generateRandomString(32, "a-z", "A-Z")
   #   storedToken       = verificationToken            (storeToken: "plain")
   #   row {
-  #     identifier: storedToken,
-  #     value:      JSON.stringify({ email, name }),
+  #     identifier: `magic-link:${storedToken}`,
+  #     value:      JSON.stringify({ type: "magic-link", email, name }),
   #     expires_at: NOW() + 24h
   #   }
   #   url = `${ADMIN_URL}/api/auth/magic-link/verify?token=${verificationToken}&callbackURL=/`
   #
   # The plugin in lib/auth.ts uses the default `storeToken: "plain"`, so the
-  # raw token IS the identifier — no hashing required. See
+  # raw token goes into the identifier — no hashing required. The prefix and
+  # `type` exist since Better Auth 1.7 (GHSA-965c-763c-88jm); without them the
+  # link answers INVALID_TOKEN. `name` is left out when blank: the plugin takes
+  # a string or nothing. See
   # node_modules/better-auth/.../plugins/magic-link/index.mjs for the
   # source-of-truth contract that this mirrors.
   #
@@ -51,8 +54,8 @@ module Payment
       # indistinguishable from one minted by the JS API.
       raw_token       = SecureRandom.random_bytes(32).bytes.map { |b| TOKEN_ALPHABET[b % TOKEN_ALPHABET.length] }.join
       verification_id = SecureRandom.uuid
-      identifier      = raw_token
-      value_json      = JSON.generate(email: email, name: name)
+      identifier      = "magic-link:#{raw_token}"
+      value_json      = JSON.generate({ type: "magic-link", email: email, name: name.presence }.compact)
       expires_at      = Time.current + expires_in
 
       # Direct SQL with parameter binding — `auth.verification` is owned by

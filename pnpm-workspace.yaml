@@ -1,3 +1,13 @@
 packages:
   - "apps/*"
   - "packages/*"
+
+# Supply-chain guards (pnpm >= 10.26): wait a week before taking a new release,
+# never accept a package that lost its provenance, and only take transitive
+# dependencies from the registry.
+minimumReleaseAge: 10080
+trustPolicy: no-downgrade
+# Releases older than 90 days are exempt: a takeover is found and pulled long
+# before that, and many old packages predate provenance.
+trustPolicyIgnoreAfter: 129600
+blockExoticSubdeps: true

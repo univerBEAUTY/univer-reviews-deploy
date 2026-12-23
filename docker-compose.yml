@@ -166,6 +166,10 @@ services:
       AUTH_FROM_EMAIL: ${AUTH_FROM_EMAIL:-auth@univerreviews.com}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
+      # "Entrar com o univerhub" on the login. Empty = off.
+      UNIVERHUB_ISSUER: ${UNIVERHUB_ISSUER:-https://accounts.univer.beauty}
+      UNIVERHUB_CLIENT_ID: ${UNIVERHUB_CLIENT_ID:-}
+      UNIVERHUB_CLIENT_SECRET: ${UNIVERHUB_CLIENT_SECRET:-}
     expose:
       - "3000"
     depends_on:

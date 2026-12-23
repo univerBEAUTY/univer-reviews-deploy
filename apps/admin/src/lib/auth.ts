@@ -23,6 +23,7 @@ import {
   sendEmail,
   verificationTemplate,
 } from './email/resend'
+import { univerhubLogin } from './univerhub'
 
 const baseURL = process.env.NEXT_PUBLIC_ADMIN_URL || 'http://localhost:3000'
 const trustedOrigins = [
@@ -105,8 +106,16 @@ export const auth = betterAuth({
       // This lets pre-provisioned users (backfilled from Rails) sign in with
       // Google without manual linking.
       trustedProviders: ['google'],
+      // `univerhub` stays OUT of the trusted list: its link by e-mail needs
+      // the hub's `email_verified`. The local flag is not asked for as well,
+      // because backfilled accounts never confirmed theirs.
+      requireLocalEmailVerified: false,
     },
   },
+
+  // A provider that refuses (the person cancelled, for example) comes back to
+  // the login page, which explains the `?error=`, not to the bare API page.
+  onAPIError: { errorURL: `${baseURL}/login` },
 
   // ─── Email + Password ──────────────────────────────────────────────────────
   emailAndPassword: {
@@ -177,6 +186,7 @@ export const auth = betterAuth({
     }),
 
     bearer(), // allow `Authorization: Bearer <token>` for programmatic clients
+    univerhubLogin(),
     nextCookies(), // must be last
   ],
 

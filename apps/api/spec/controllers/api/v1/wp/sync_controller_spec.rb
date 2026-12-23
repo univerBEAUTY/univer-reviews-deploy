@@ -83,7 +83,7 @@ RSpec.describe Api::V1::Wp::SyncController, type: :request do
              params: payload.merge(product_external_id: "99999", product_name: "Produto novo").to_json,
              headers: headers
       }.to change { Product.count }.by(1)
-      expect(Product.last.title).to eq("Produto novo")
+      expect(Product.find_by!(platform_product_id: "99999").title).to eq("Produto novo")
     end
 
     it "keeps the video link the customer pasted" do
