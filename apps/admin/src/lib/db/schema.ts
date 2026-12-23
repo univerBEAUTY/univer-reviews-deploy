@@ -106,6 +106,7 @@ export const invitation = authSchema.table('invitation', {
   status: text('status').notNull().default('pending'),
   inviterId: text('inviter_id').notNull().references(() => user.id, { onDelete: 'cascade' }),
   expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 })
 
 export const teams = authSchema.table('team', {

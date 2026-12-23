@@ -12,7 +12,6 @@
 import { createAuthClient } from 'better-auth/react'
 import {
   adminClient,
-  genericOAuthClient,
   magicLinkClient,
   organizationClient,
 } from 'better-auth/client/plugins'
@@ -22,7 +21,7 @@ export const authClient = createAuthClient({
     typeof window !== 'undefined'
       ? window.location.origin
       : process.env.NEXT_PUBLIC_ADMIN_URL || 'http://localhost:3000',
-  plugins: [magicLinkClient(), organizationClient(), adminClient(), genericOAuthClient()],
+  plugins: [magicLinkClient(), organizationClient(), adminClient()],
 })
 
 export const {

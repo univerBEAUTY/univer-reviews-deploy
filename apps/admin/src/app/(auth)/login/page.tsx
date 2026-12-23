@@ -124,8 +124,8 @@ function LoginContent() {
   const onUniverhubSignIn = async () => {
     setUniverhubLoading(true)
     // Redirects to accounts.univer.beauty; only comes back here on failure.
-    const { error } = await authClient.signIn.oauth2({
-      providerId: 'univerhub',
+    const { error } = await authClient.signIn.social({
+      provider: 'univerhub',
       callbackURL: next,
       errorCallbackURL: '/login',
     })

@@ -1,7 +1,7 @@
 /**
  * "Entrar com o univerhub" (OpenID Connect).
  *
- * Return URL to register in the hub: <admin URL>/api/auth/oauth2/callback/univerhub
+ * Return URL to register in the hub: <admin URL>/api/auth/callback/univerhub
  *
  * The hub signs in people who ALREADY have an account here: it never creates
  * one (a new user would get a workspace of their own). The first time, the
@@ -25,17 +25,15 @@ export const univerhubLogin = () =>
       ? [
           {
             providerId: 'univerhub',
+            name: 'univerhub',
             discoveryUrl: `${issuer}/.well-known/openid-configuration`,
             clientId,
             clientSecret,
             scopes: ['openid', 'profile', 'email'],
             pkce: true,
             authentication: 'basic',
+            requireIdTokenVerification: true,
             disableSignUp: true,
-            mapProfileToUser: (profile) => ({
-              emailVerified: profile.email_verified === true,
-              name: profile.name || profile.email,
-            }),
           },
         ]
       : [],

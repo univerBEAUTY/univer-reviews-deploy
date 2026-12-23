@@ -450,9 +450,8 @@ module Api
 
           titles = Array(params[:product_title]).map { |t| t.to_s.strip }.reject(&:blank?).first(10)
           if titles.any?
-            clauses = titles.map { "products.title ILIKE ?" }.join(" OR ")
             patterns = titles.map { |t| "%#{ActiveRecord::Base.sanitize_sql_like(t)}%" }
-            scope = scope.joins(:product).where(clauses, *patterns)
+            scope = scope.joins(:product).where("products.title ILIKE ANY (ARRAY[?])", patterns)
           end
           scope
         end
