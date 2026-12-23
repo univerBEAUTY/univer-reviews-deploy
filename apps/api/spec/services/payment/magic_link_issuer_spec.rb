@@ -27,10 +27,9 @@ RSpec.describe Payment::MagicLinkIssuer do
         [result.verification_id]
       ).first
       expect(row).to be_present
-      expect(row["identifier"]).to eq(result.token)
+      expect(row["identifier"]).to eq("magic-link:#{result.token}")
       parsed = JSON.parse(row["value"])
-      expect(parsed["email"]).to eq(email)
-      expect(parsed["name"]).to eq(name)
+      expect(parsed).to eq("type" => "magic-link", "email" => email, "name" => name)
       # Expires within 24h ± 5s of now
       expires = row["expires_at"].is_a?(Time) ? row["expires_at"] : Time.parse(row["expires_at"].to_s)
       expect(expires).to be_within(5.seconds).of(24.hours.from_now)
@@ -61,7 +60,7 @@ RSpec.describe Payment::MagicLinkIssuer do
     it "calls Resend::Emails.send with the rendered template when key is present" do
       ENV["RESEND_API_KEY"] = "re_test_123"
       payload = nil
-      allow(Resend::Emails).to receive(:send) { |args| payload = args; OpenStruct.new(id: "msg_1") }
+      allow(Resend::Emails).to receive(:send) { |args| payload = args; { id: "msg_1" } }
 
       ok = described_class.send_email!(email: email, name: name, url: url, workspace_name: "Acme")
       expect(ok).to be(true)
